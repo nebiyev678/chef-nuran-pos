@@ -1,6 +1,6 @@
 // Oflayn iş üçün: tətbiq faylları keşdə saxlanılır.
 // Faylları dəyişəndə VERSION-u artırın ki, cihazlar yeni versiyanı yükləsin.
-const VERSION = 'chefnuran-v1';
+const VERSION = 'chefnuran-v2';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/menu.js', 'js/xlsx.js', 'js/app.js', 'manifest.webmanifest',
   'img/icon.svg', 'img/icon-192.png', 'img/icon-512.png',

@@ -96,14 +96,22 @@ function renderMenu() {
         ? `<img src="${m.img}" alt="" loading="lazy">`
         : `<span class="emoji">${m.icon || '🍴'}</span>`;
       return `
-      <button class="dish ${qty ? 'in-cart' : ''} ${m.img ? '' : 'dish-drink'}" data-add="${m.id}">
-        ${m.badge ? `<span class="dish-badge">${esc(m.badge)}</span>` : ''}
-        ${qty ? `<span class="dish-qty">${qty}</span>` : ''}
-        <span class="dish-pic">${pic}</span>
-        <span class="dish-name">${esc(m.name)}</span>
-        ${m.note ? `<span class="dish-note">${esc(m.note)}</span>` : ''}
-        <span class="dish-price">${fmt(m.price)} <small>AZN</small></span>
-      </button>`;
+      <div class="dish ${qty ? 'in-cart' : ''} ${m.img ? '' : 'dish-drink'}" data-id="${m.id}">
+        <button class="dish-main" data-add="${m.id}">
+          ${m.badge ? `<span class="dish-badge">${esc(m.badge)}</span>` : ''}
+          <span class="dish-pic">${pic}</span>
+          <span class="dish-name">${esc(m.name)}</span>
+          ${m.note ? `<span class="dish-note">${esc(m.note)}</span>` : ''}
+          <span class="dish-price">${fmt(m.price)} <small>AZN</small></span>
+        </button>
+        <div class="dish-stepper">
+          ${qty
+            ? `<button class="step-btn step-dec" data-dec="${m.id}" aria-label="Azalt">−</button>
+               <span class="step-qty">${qty}</span>
+               <button class="step-btn step-inc" data-inc="${m.id}" aria-label="Artır">+</button>`
+            : `<button class="step-add" data-add="${m.id}">+ Əlavə et</button>`}
+        </div>
+      </div>`;
     })
     .join('');
 }
@@ -512,12 +520,14 @@ function bind() {
     renderMenu();
   });
   $('#menu-grid').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-add]');
+    const b = e.target.closest('[data-add], [data-inc], [data-dec]');
     if (!b) return;
-    changeQty(b.dataset.add, +1);
-    b.classList.remove('bump');
-    void b.offsetWidth;
-    b.classList.add('bump');
+    const id = b.dataset.add || b.dataset.inc || b.dataset.dec;
+    changeQty(id, b.dataset.dec ? -1 : +1);
+    if (!b.dataset.dec) {
+      const card = $(`.dish[data-id="${id}"]`, $('#menu-grid'));
+      if (card) card.classList.add('bump');
+    }
   });
   $('#cart-lines').addEventListener('click', (e) => {
     const inc = e.target.closest('[data-inc]');
