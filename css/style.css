@@ -191,6 +191,24 @@ input { font: inherit; }
 .qty-btn svg { width: 14px; height: 14px; }
 .qty-btn:active { background: var(--grey-line); }
 
+.gift-btn {
+  margin-top: 5px; padding: 4px 10px; border-radius: 999px;
+  background: var(--yellow-soft); color: var(--navy);
+  font-size: 12px; font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(255, 199, 44, 0.8);
+}
+.gift-btn:active { background: var(--yellow); }
+.gift-tag {
+  display: inline-block; padding: 1px 8px; border-radius: 999px;
+  background: #e8f6ed; color: var(--green-dark);
+  font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em;
+}
+.line-gift { background: linear-gradient(90deg, #f3fbf6, transparent); }
+.line-gift .line-sum { color: var(--green-dark); }
+.dish-gift { font-size: 12px; font-weight: 700; color: var(--green-dark); }
+.tbl .gift-head td { padding-top: 14px; font-weight: 800; border-bottom: 0; }
+.tbl .row-gift td:first-child { color: var(--green-dark); }
+
 .cart-opts { padding: 8px 16px; border-top: 1px solid var(--grey-line); }
 .opt-label { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--muted); margin: 8px 0 6px; display: block; }
 .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; }

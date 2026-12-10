@@ -8,6 +8,9 @@ Ofisiant menyudan yeməkləri seçir → **Təsdiqlə** → **Ödəniş** → si
 ## İş qaydası
 
 1. **Sifariş** bölməsində yeməyə toxunun — səbətə əlavə olunur (`+` / `−` ilə sayı dəyişin).
+   - **Hədiyyə (pulsuz) vermək:** məhsulu adi qaydada əlavə edin, sonra səbətdə həmin sətirdə
+     **🎁 Hədiyyə et** düyməsinə toxunun — 1 ədəd 0.00 AZN-lik hədiyyə sətrinə keçir.
+     Hədiyyələr dövriyyəyə düşmür, amma Hesabatda və Excel-də sayı və dəyəri ilə ayrıca göstərilir.
 2. **Sifariş növünü** seçin: Zalda · Paket · Wolt · Bolt Food.
 3. **Ödəniş üsulunu** seçin: Nağd · Kart. (Wolt / Bolt Food sifarişlərində avtomatik "Platforma" olur.)
 4. **Təsdiqlə ➜** — sifarişin xülasəsi göstərilir, yoxlayın.
@@ -55,8 +58,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Köhnə sifarişlər öz
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v6` → `chefnuran-v7`)
-- `index.html` → bütün `?v=6` → `?v=7`
+- `sw.js` → `VERSION` (məs. `chefnuran-v7` → `chefnuran-v8`)
+- `index.html` → bütün `?v=7` → `?v=8`
 
 ## Necə açmaq olar
 

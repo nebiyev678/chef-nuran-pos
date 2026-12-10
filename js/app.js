@@ -102,13 +102,32 @@ function nextOrderNo(orders = loadOrders()) {
 }
 
 /* ---------------- Helpers ---------------- */
+// Hədiyyə (pulsuz) məhsullar səbətdə "<id>#gift" açarı ilə saxlanılır
+const GIFT = '#gift';
 function cartLines() {
-  return [...state.cart.entries()]
+  const lines = [...state.cart.entries()]
     .filter(([, q]) => q > 0)
-    .map(([id, qty]) => {
+    .map(([key, qty]) => {
+      const gift = key.endsWith(GIFT);
+      const id = gift ? key.slice(0, -GIFT.length) : key;
       const m = MENU_BY_ID[id];
-      return { id, name: m.name, price: m.price, qty, sum: m.price * qty };
+      const price = gift ? 0 : m.price;
+      return { key, id, gift, name: m.name, price, listPrice: m.price, qty, sum: price * qty };
     });
+  // Hədiyyə sətri öz məhsulunun altında görünsün
+  const order = [];
+  for (const l of lines) if (!order.includes(l.id)) order.push(l.id);
+  return lines.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id) || a.gift - b.gift);
+}
+function makeGift(id) {
+  const paid = state.cart.get(id) || 0;
+  if (paid <= 0) return;
+  if (paid === 1) state.cart.delete(id);
+  else state.cart.set(id, paid - 1);
+  state.cart.set(id + GIFT, (state.cart.get(id + GIFT) || 0) + 1);
+  renderMenu();
+  renderCart();
+  toast(`🎁 ${MENU_BY_ID[id].name} hədiyyə edildi`);
 }
 const cartTotal = () => cartLines().reduce((s, l) => s + l.sum, 0);
 const cartCount = () => cartLines().reduce((s, l) => s + l.qty, 0);
@@ -136,11 +155,12 @@ function renderMenu() {
   $('#menu-grid').innerHTML = items
     .map((m) => {
       const qty = state.cart.get(m.id) || 0;
+      const giftQty = state.cart.get(m.id + GIFT) || 0;
       const pic = m.img
         ? `<img src="${m.img}" alt="" loading="lazy">`
         : `<span class="emoji">${m.icon || '🍴'}</span>`;
       return `
-      <div class="dish ${qty ? 'in-cart' : ''} ${m.img ? '' : 'dish-drink'} ${m.contents ? 'dish-combo' : ''}" data-id="${m.id}">
+      <div class="dish ${qty || giftQty ? 'in-cart' : ''} ${m.img ? '' : 'dish-drink'} ${m.contents ? 'dish-combo' : ''}" data-id="${m.id}">
         <button class="dish-main" data-add="${m.id}">
           ${m.badge ? `<span class="dish-badge">${esc(m.badge)}</span>` : ''}
           <span class="dish-pic">${pic}</span>
@@ -148,6 +168,7 @@ function renderMenu() {
           ${m.note ? `<span class="dish-note">${esc(m.note)}</span>` : ''}
           ${m.contents ? `<span class="dish-contents">${m.contents.map((c) => `<span>${esc(c)}</span>`).join('')}</span>` : ''}
           <span class="dish-price">${fmt(m.price)} <small>AZN</small></span>
+          ${giftQty ? `<span class="dish-gift">🎁 ${giftQty} hədiyyə</span>` : ''}
         </button>
         <div class="dish-stepper">
           ${qty
@@ -180,15 +201,18 @@ function renderCart() {
     ? lines
         .map(
           (l) => `
-      <div class="line">
+      <div class="line ${l.gift ? 'line-gift' : ''}">
         <div class="line-info">
-          <div class="line-name">${esc(l.name)}</div>
-          <div class="line-price muted">${fmt(l.price)} × ${l.qty}</div>
+          <div class="line-name">${l.gift ? '🎁 ' : ''}${esc(l.name)}</div>
+          ${l.gift
+            ? `<div class="line-price"><span class="gift-tag">Hədiyyə</span> <s class="muted">${fmt(l.listPrice)}</s></div>`
+            : `<div class="line-price muted">${fmt(l.price)} × ${l.qty}</div>
+               <button class="gift-btn" data-gift="${l.id}">🎁 Hədiyyə et</button>`}
         </div>
         <div class="qty">
-          <button class="qty-btn" data-dec="${l.id}" aria-label="Azalt">${ICON_MINUS}</button>
+          <button class="qty-btn" data-dec="${l.key}" aria-label="Azalt">${ICON_MINUS}</button>
           <span>${l.qty}</span>
-          <button class="qty-btn" data-inc="${l.id}" aria-label="Artır">${ICON_PLUS}</button>
+          <button class="qty-btn" data-inc="${l.key}" aria-label="Artır">${ICON_PLUS}</button>
         </div>
         <div class="line-sum">${fmt(l.sum)}</div>
       </div>`
@@ -247,7 +271,7 @@ function openConfirm() {
     <span class="pill">${esc(label(PAY_METHODS, state.pay))}</span>`;
   $('#c-lines').innerHTML =
     '<tr><th>Məhsul</th><th class="num">Say</th><th class="num">Qiymət</th><th class="num">Məbləğ</th></tr>' +
-    lines.map((l) => `<tr><td>${esc(l.name)}</td><td class="num">${l.qty}</td><td class="num">${fmt(l.price)}</td><td class="num">${fmt(l.sum)}</td></tr>`).join('');
+    lines.map((l) => `<tr class="${l.gift ? 'row-gift' : ''}"><td>${l.gift ? '🎁 ' : ''}${esc(l.name)}${l.gift ? ' <span class="gift-tag">Hədiyyə</span>' : ''}</td><td class="num">${l.qty}</td><td class="num">${l.gift ? `<s class="muted">${fmt(l.listPrice)}</s>` : fmt(l.price)}</td><td class="num">${fmt(l.sum)}</td></tr>`).join('');
   $('#c-total').textContent = azn(cartTotal());
   showStep('confirm');
   if (!dlg.open) dlg.showModal();
@@ -310,7 +334,8 @@ function finishOrder() {
     time: timeStr(now),
     type: state.type,
     pay: state.pay,
-    items: cartLines().map(({ id, name, price, qty }) => ({ id, name, price, qty })),
+    items: cartLines().map(({ id, name, price, qty, gift, listPrice }) =>
+      (gift ? { id, name, price: 0, qty, gift: true, listPrice } : { id, name, price, qty })),
     total,
     received,
     change,
@@ -346,7 +371,7 @@ function ordersInRange(from, to, includeCancelled = false) {
 
 function summarize(orders) {
   const byPay = {}, byType = {}, byItem = {};
-  let turnover = 0, items = 0;
+  let turnover = 0, items = 0, giftQty = 0, giftValue = 0;
   for (const o of orders) {
     turnover += o.total;
     (byPay[o.pay] ||= { count: 0, sum: 0 }).count++;
@@ -354,15 +379,21 @@ function summarize(orders) {
     (byType[o.type] ||= { count: 0, sum: 0 }).count++;
     byType[o.type].sum += o.total;
     for (const it of o.items) {
-      items += it.qty;
-      const k = it.id;
-      (byItem[k] ||= { name: it.name, qty: 0, sum: 0 });
+      if (it.gift) {
+        giftQty += it.qty;
+        giftValue += (it.listPrice || 0) * it.qty;
+      } else {
+        items += it.qty;
+      }
+      const k = it.id + (it.gift ? GIFT : '');
+      (byItem[k] ||= { name: it.name, gift: !!it.gift, qty: 0, sum: 0, value: 0 });
+      byItem[k].value += (it.gift ? it.listPrice || 0 : it.price) * it.qty;
       byItem[k].qty += it.qty;
       byItem[k].sum += it.price * it.qty;
     }
   }
-  const itemRows = Object.values(byItem).sort((a, b) => b.sum - a.sum || b.qty - a.qty);
-  return { turnover, count: orders.length, avg: orders.length ? Math.round(turnover / orders.length) : 0, items, byPay, byType, itemRows };
+  const itemRows = Object.values(byItem).sort((a, b) => a.gift - b.gift || b.sum - a.sum || b.qty - a.qty);
+  return { turnover, count: orders.length, avg: orders.length ? Math.round(turnover / orders.length) : 0, items, giftQty, giftValue, byPay, byType, itemRows };
 }
 
 function getRange() {
@@ -418,8 +449,13 @@ function renderReport() {
   $('#t-items').innerHTML =
     '<tr><th>Məhsul</th><th class="num">Say</th><th class="num">AZN</th></tr>' +
     (s.itemRows.length
-      ? s.itemRows.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${r.qty}</td><td class="num">${fmt(r.sum)}</td></tr>`).join('') +
-        `<tr class="total-row"><td>Cəm</td><td class="num">${s.items}</td><td class="num">${fmt(s.turnover)}</td></tr>`
+      ? s.itemRows.filter((r) => !r.gift).map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${r.qty}</td><td class="num">${fmt(r.sum)}</td></tr>`).join('') +
+        `<tr class="total-row"><td>Cəm</td><td class="num">${s.items}</td><td class="num">${fmt(s.turnover)}</td></tr>` +
+        (s.giftQty
+          ? `<tr class="gift-head"><td colspan="3">🎁 Hədiyyə verilənlər <span class="muted">(pulsuz — menyu qiyməti ilə dəyəri)</span></td></tr>` +
+            s.itemRows.filter((r) => r.gift).map((r) => `<tr class="row-gift"><td>${esc(r.name)}</td><td class="num">${r.qty}</td><td class="num muted">${fmt(r.value)}</td></tr>`).join('') +
+            `<tr class="total-row row-gift"><td>Hədiyyələr cəmi</td><td class="num">${s.giftQty}</td><td class="num muted">${fmt(s.giftValue)}</td></tr>`
+          : '')
       : '<tr><td colspan="3" class="muted">Bu dövrdə satış yoxdur</td></tr>');
 
   const all = ordersInRange(from, to, true).reverse();
@@ -438,7 +474,7 @@ function renderReport() {
             ${cancelled ? '<span class="pill pill-red">Ləğv edilib</span>' : ''}
             <span class="order-total">${azn(o.total)}</span>
           </div>
-          <div class="order-items muted">${o.items.map((i) => `${esc(i.name)} × ${i.qty}`).join(', ')}</div>
+          <div class="order-items muted">${o.items.map((i) => `${i.gift ? '🎁 ' : ''}${esc(i.name)} × ${i.qty}${i.gift ? ' (hədiyyə)' : ''}`).join(', ')}</div>
           <div class="order-actions">
             ${cancelled
               ? `<button class="link" data-restore="${o.id}">Bərpa et</button>`
@@ -491,6 +527,8 @@ function exportExcel() {
     [B('Orta çek (AZN)'), money(s.avg)],
     [B('Satılan məhsul (ədəd)'), s.items],
     [B('Ləğv edilmiş sifariş'), all.length - ok.length],
+    [B('Hədiyyə verilən (ədəd)'), s.giftQty],
+    [B('Hədiyyələrin dəyəri (AZN)'), money(s.giftValue)],
     [],
     [H('Ödəniş üsulu'), H('Sifariş'), H('Məbləğ (AZN)')],
     ...PAY_METHODS.filter((p) => s.byPay[p.id]).map((p) => [p.label, s.byPay[p.id].count, money(s.byPay[p.id].sum)]),
@@ -501,8 +539,13 @@ function exportExcel() {
     [B('Cəm'), s.count, bmoney(s.turnover)],
     [],
     [H('Məhsul'), H('Say'), H('Məbləğ (AZN)')],
-    ...s.itemRows.map((r) => [r.name, r.qty, money(r.sum)]),
+    ...s.itemRows.filter((r) => !r.gift).map((r) => [r.name, r.qty, money(r.sum)]),
     [B('Cəm'), { v: s.items, s: 'bold' }, bmoney(s.turnover)],
+    ...(s.giftQty
+      ? [[], [H('Hədiyyə verilən'), H('Say'), H('Dəyəri (AZN)')],
+         ...s.itemRows.filter((r) => r.gift).map((r) => [r.name, r.qty, money(r.value)]),
+         [B('Cəm'), { v: s.giftQty, s: 'bold' }, bmoney(s.giftValue)]]
+      : []),
     [],
     [H('Xərc (nə alınıb)'), H('Miqdar'), H('Məbləğ (AZN)')],
     ...eg.map((r) => [r.name, qtyText(r.qty) || null, money(r.sum)]),
@@ -529,7 +572,7 @@ function exportExcel() {
       o.no,
       label(ORDER_TYPES, o.type),
       label(PAY_METHODS, o.pay),
-      o.items.map((i) => `${i.name} × ${i.qty}`).join(', '),
+      o.items.map((i) => `${i.name} × ${i.qty}${i.gift ? ' (hədiyyə)' : ''}`).join(', '),
       money(o.total),
       o.received != null ? money(o.received) : null,
       o.change != null ? money(o.change) : null,
@@ -539,7 +582,7 @@ function exportExcel() {
 
   // 3) Satış sətirləri (hər məhsul ayrıca sətir — Pivot üçün rahatdır)
   const lineRows = [
-    [H('Tarix'), H('Saat'), H('Sifariş №'), H('Növ'), H('Ödəniş'), H('Məhsul'), H('Qiymət (AZN)'), H('Say'), H('Məbləğ (AZN)')],
+    [H('Tarix'), H('Saat'), H('Sifariş №'), H('Növ'), H('Ödəniş'), H('Məhsul'), H('Qiymət (AZN)'), H('Say'), H('Məbləğ (AZN)'), H('Qeyd')],
   ];
   for (const o of ok) {
     for (const i of o.items) {
@@ -547,6 +590,7 @@ function exportExcel() {
         { v: toDate(o.day), s: 'date' }, o.time, o.no,
         label(ORDER_TYPES, o.type), label(PAY_METHODS, o.pay),
         i.name, money(i.price), i.qty, money(i.price * i.qty),
+        i.gift ? `Hədiyyə (menyu qiyməti ${fmt(i.listPrice || 0)})` : null,
       ]);
     }
   }
@@ -554,7 +598,7 @@ function exportExcel() {
   const blob = window.XLSX.build([
     { name: 'Xülasə', cols: [30, 16, 16], rows: sum },
     { name: 'Sifarişlər', cols: [12, 8, 11, 12, 12, 60, 12, 13, 12, 13], freeze: 1, filter: true, rows: ordersRows },
-    { name: 'Satış sətirləri', cols: [12, 8, 11, 12, 12, 26, 13, 7, 14], freeze: 1, filter: true, rows: lineRows },
+    { name: 'Satış sətirləri', cols: [12, 8, 11, 12, 12, 26, 13, 7, 14, 30], freeze: 1, filter: true, rows: lineRows },
     { name: 'Xərclər', cols: [12, 8, 26, 10, 8, 20, 14], freeze: 1, filter: true, rows: expRows },
   ]);
 
@@ -708,8 +752,10 @@ function bind() {
   $('#cart-lines').addEventListener('click', (e) => {
     const inc = e.target.closest('[data-inc]');
     const dec = e.target.closest('[data-dec]');
+    const gift = e.target.closest('[data-gift]');
     if (inc) changeQty(inc.dataset.inc, +1);
     if (dec) changeQty(dec.dataset.dec, -1);
+    if (gift) makeGift(gift.dataset.gift);
   });
   $('#seg-type').addEventListener('click', (e) => {
     const b = e.target.closest('[data-id]');
