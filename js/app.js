@@ -31,6 +31,8 @@ const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const timeStr = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const dateStr = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+const ICON_MINUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const ICON_PLUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const MENU_BY_ID = Object.fromEntries(window.MENU.map((m) => [m.id, m]));
 
 const state = {
@@ -106,9 +108,11 @@ function renderMenu() {
         </button>
         <div class="dish-stepper">
           ${qty
-            ? `<button class="step-btn step-dec" data-dec="${m.id}" aria-label="Azalt">−</button>
-               <span class="step-qty">${qty}</span>
-               <button class="step-btn step-inc" data-inc="${m.id}" aria-label="Artır">+</button>`
+            ? `<div class="step-group">
+                 <button class="step-btn" data-dec="${m.id}" aria-label="Azalt">${ICON_MINUS}</button>
+                 <span class="step-qty">${qty}</span>
+                 <button class="step-btn" data-inc="${m.id}" aria-label="Artır">${ICON_PLUS}</button>
+               </div>`
             : `<button class="step-add" data-add="${m.id}">+ Əlavə et</button>`}
         </div>
       </div>`;
@@ -139,9 +143,9 @@ function renderCart() {
           <div class="line-price muted">${fmt(l.price)} × ${l.qty}</div>
         </div>
         <div class="qty">
-          <button class="qty-btn" data-dec="${l.id}" aria-label="Azalt">−</button>
+          <button class="qty-btn" data-dec="${l.id}" aria-label="Azalt">${ICON_MINUS}</button>
           <span>${l.qty}</span>
-          <button class="qty-btn" data-inc="${l.id}" aria-label="Artır">+</button>
+          <button class="qty-btn" data-inc="${l.id}" aria-label="Artır">${ICON_PLUS}</button>
         </div>
         <div class="line-sum">${fmt(l.sum)}</div>
       </div>`

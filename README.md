@@ -47,8 +47,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Köhnə sifarişlər öz
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v3` → `chefnuran-v4`)
-- `index.html` → bütün `?v=3` → `?v=4`
+- `sw.js` → `VERSION` (məs. `chefnuran-v4` → `chefnuran-v5`)
+- `index.html` → bütün `?v=4` → `?v=5`
 
 ## Necə açmaq olar
 
