@@ -1,0 +1,68 @@
+# Chef Nuran — Kassa (ofisiant sifariş tətbiqi)
+
+Ofisiant menyudan yeməkləri seçir → **Təsdiqlə** → **Ödəniş** → sifariş yadda saxlanılır.
+**Hesabat** bölməsində günün/dövrün dövriyyəsi görünür və bir düymə ilə **Excel (.xlsx)** faylına yüklənir.
+
+![Menyu](docs/screenshot-menu.png)
+
+## İş qaydası
+
+1. **Sifariş** bölməsində yeməyə toxunun — səbətə əlavə olunur (`+` / `−` ilə sayı dəyişin).
+2. **Sifariş növünü** seçin: Zalda · Paket · Wolt · Bolt Food.
+3. **Ödəniş üsulunu** seçin: Nağd · Kart. (Wolt / Bolt Food sifarişlərində avtomatik "Platforma" olur.)
+4. **Təsdiqlə ➜** — sifarişin xülasəsi göstərilir, yoxlayın.
+5. **Ödənişə keç** — nağdda alınan məbləği yazın, qalıq avtomatik hesablanır.
+6. **✔ Ödənişi tamamla** — sifariş nömrə ilə yadda saxlanılır (nömrələr hər gün #1-dən başlayır).
+
+## Hesabat və Excel
+
+**📊 Hesabat** bölməsində tarix seçin (Bu gün / Dünən / Son 7 gün / Bu ay və ya istənilən aralıq):
+
+- Dövriyyə, sifariş sayı, orta çek, satılan məhsul sayı
+- Ödəniş üsuluna və sifariş növünə görə bölgü
+- Məhsullar üzrə satış
+- Sifarişlərin siyahısı — səhv sifarişi **Ləğv et** (dövriyyədən çıxılır, lazım olsa **Bərpa et**)
+
+**⬇ Excel-ə yüklə** düyməsi `Chef-Nuran-satis_GG-AA-İİ.xlsx` faylı yaradır, 3 vərəqlə:
+
+| Vərəq | Məzmun |
+|---|---|
+| **Xülasə** | Dövriyyə, sifariş sayı, orta çek, ödəniş / növ / məhsul üzrə cəmlər |
+| **Sifarişlər** | Hər sifariş bir sətir: tarix, saat, №, növ, ödəniş, məhsullar, cəm, alınan, qalıq, status |
+| **Satış sətirləri** | Hər satılan məhsul bir sətir — Excel-də filtr və Pivot Table üçün |
+
+## Vacib: məlumatlar harada saxlanılır?
+
+Sifarişlər **bu cihazın brauzerində** saxlanılır (internet və server lazım deyil).
+Ona görə:
+
+- Hər gün sonunda **Excel faylını yükləyin** — bu həm hesabat, həm də ehtiyat nüsxədir.
+- Brauzerin "tarixçəni / sayt məlumatlarını təmizlə" funksiyasını **istifadə etməyin** — sifarişlər silinər.
+- Həmişə **eyni cihaz və eyni brauzerdən** istifadə edin.
+
+## Menyunu və qiymətləri dəyişmək
+
+`js/menu.js` faylını açın. Qiymətlər qəpiklə yazılır: `price: 250` = **2.50 AZN**.
+Yeni məhsul üçün eyni formatda sətir əlavə edin. Köhnə sifarişlər öz qiymətini saxlayır.
+Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra `sw.js`-də `VERSION`-u artırın
+(məs. `chefnuran-v2`) ki, planşet yeni versiyanı yükləsin.
+
+## Necə açmaq olar
+
+Tətbiq sadə HTML/CSS/JavaScript-dir — quraşdırma tələb etmir.
+
+- **Ən rahat yol:** saytı GitHub Pages (və ya Netlify / Cloudflare Pages) ilə yerləşdirin,
+  planşetdə açın və brauzer menyusundan **"Ana ekrana əlavə et"** seçin — tətbiq kimi açılır
+  və internet olmadan da işləyir.
+- **Kompüterdə yoxlamaq üçün:** qovluqda `python3 -m http.server 8000` işə salın və
+  `http://localhost:8000` açın.
+
+---
+
+### English summary
+
+A single-device point-of-sale web app for the Chef Nuran restaurant (UI in Azerbaijani).
+Waiters tap dishes → confirm → checkout (cash with change calculation, card, or Wolt / Bolt Food platform).
+Orders are stored in the browser's `localStorage`. The report tab shows turnover by date range and exports a
+3-sheet `.xlsx` file (summary, orders, line items) with a built-in, dependency-free XLSX writer (`js/xlsx.js`).
+Works offline as an installable PWA when served over HTTPS. Menu and prices live in `js/menu.js`.

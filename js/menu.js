@@ -1,0 +1,44 @@
+/*
+ * Chef Nuran — MENYU
+ * ------------------------------------------------------------
+ * Qiymətlər QƏPİKLƏ yazılır (250 = 2.50 AZN), yuvarlaqlaşdırma xətası olmasın deyə.
+ * Qiyməti dəyişmək üçün sadəcə "price" rəqəmini dəyişin.
+ * Yeni məhsul əlavə etmək üçün eyni formatda yeni sətir yazın ("id" təkrarlanmamalıdır).
+ * Köhnə sifarişlər öz qiymətini saxlayır — qiymət dəyişsə, keçmiş hesabat dəyişmir.
+ */
+window.MENU_CATEGORIES = [
+  { id: 'doner', name: 'Dönər & Şaurma' },
+  { id: 'snack', name: 'Qəlyanaltı' },
+  { id: 'soup',  name: 'Şorbalar' },
+  { id: 'drink', name: 'İçkilər' },
+];
+
+window.MENU = [
+  // Dönər & Şaurma
+  { id: 'basdirma-toyuq',    cat: 'doner', name: 'Basdırma toyuq',        price: 300, img: 'img/basdirma-toyuq.jpg', badge: 'Ən çox sifariş edilən' },
+  { id: 'toyuq-doner-corek', cat: 'doner', name: 'Toyuq dönər çörəkdə',   price: 250, img: 'img/toyuq-doner-corek.jpg' },
+  { id: 'toyuq-doner-lavas', cat: 'doner', name: 'Toyuq dönər lavaş',     price: 250, img: 'img/toyuq-doner-lavas.jpg' },
+  { id: 'saurma-lavas',      cat: 'doner', name: 'Şaurma lavaş',          price: 350, img: 'img/saurma-lavas.jpg', note: 'kartof fri ilə' },
+  { id: 'saurma-corek',      cat: 'doner', name: 'Şaurma çörəkdə',        price: 350, img: 'img/saurma-corek.jpg', note: 'kartof fri ilə' },
+  { id: 'porsiya-doner',     cat: 'doner', name: 'Porsiya dönər',         price: 600, img: 'img/porsiya-doner.jpg' },
+  { id: 'plovustu-doner',    cat: 'doner', name: 'Plovüstü dönər',        price: 650, img: 'img/plovustu-doner.jpg' },
+
+  // Qəlyanaltı
+  { id: 'nagets-fri',        cat: 'snack', name: 'Nagets + fri',          price: 550, img: 'img/nagets-fri.jpg' },
+  { id: 'kartof-fri',        cat: 'snack', name: 'Kartof fri',            price: 300, img: 'img/kartof-fri.jpg' },
+
+  // Şorbalar
+  { id: 'merci-supu',        cat: 'soup',  name: 'Mərci supu',            price: 290, img: 'img/merci-supu.jpg' },
+  { id: 'toyuq-supu',        cat: 'soup',  name: 'Tərəvəzli toyuq supu',  price: 350, img: 'img/toyuq-supu.jpg' },
+
+  // İçkilər
+  { id: 'ayran',             cat: 'drink', name: 'Ayran',                 price: 60,  icon: '🥛' },
+  { id: 'su',                cat: 'drink', name: 'Su',                    price: 50,  icon: '💧' },
+  { id: 'cay',               cat: 'drink', name: 'Çay',                   price: 50,  icon: '🍵' },
+  { id: 'qehve',             cat: 'drink', name: 'Qəhvə',                 price: 70,  icon: '☕' },
+  { id: 'coplu-sire',        cat: 'drink', name: 'Çöplü şirə',            price: 80,  icon: '🧃' },
+  { id: 'cola-03',           cat: 'drink', name: 'Coca-Cola 0.3 L',       price: 100, icon: '🥤' },
+  { id: 'fanta-03',          cat: 'drink', name: 'Fanta 0.3 L',           price: 100, icon: '🥤' },
+  { id: 'cola-1',            cat: 'drink', name: 'Coca-Cola 1 L',         price: 200, icon: '🍾' },
+  { id: 'fanta-1',           cat: 'drink', name: 'Fanta 1 L',             price: 200, icon: '🍾' },
+];
