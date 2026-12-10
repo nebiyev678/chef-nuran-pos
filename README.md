@@ -44,8 +44,11 @@ Ona görə:
 
 `js/menu.js` faylını açın. Qiymətlər qəpiklə yazılır: `price: 250` = **2.50 AZN**.
 Yeni məhsul üçün eyni formatda sətir əlavə edin. Köhnə sifarişlər öz qiymətini saxlayır.
-Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra `sw.js`-də `VERSION`-u artırın
-(məs. `chefnuran-v2`) ki, planşet yeni versiyanı yükləsin.
+Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
+ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
+
+- `sw.js` → `VERSION` (məs. `chefnuran-v3` → `chefnuran-v4`)
+- `index.html` → bütün `?v=3` → `?v=4`
 
 ## Necə açmaq olar
 

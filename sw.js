@@ -1,6 +1,7 @@
 // Oflayn iş üçün: tətbiq faylları keşdə saxlanılır.
-// Faylları dəyişəndə VERSION-u artırın ki, cihazlar yeni versiyanı yükləsin.
-const VERSION = 'chefnuran-v2';
+// Faylları dəyişəndə həm buradakı VERSION-u, həm də index.html-dəki "?v=" nömrəsini artırın
+// ki, bütün cihazlar eyni anda yeni versiyanı yükləsin (köhnə və yeni fayllar qarışmasın).
+const VERSION = 'chefnuran-v3';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/menu.js', 'js/xlsx.js', 'js/app.js', 'manifest.webmanifest',
   'img/icon.svg', 'img/icon-192.png', 'img/icon-512.png',
@@ -10,7 +11,11 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(VERSION)
+      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -21,11 +26,12 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Əvvəl şəbəkə (yeni versiya varsa onu götür), internet yoxdursa keşdən.
+// Əvvəl şəbəkə (həmişə serverdən yoxla — telefonun köhnə nüsxəsini götürmə),
+// internet yoxdursa keşdən.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copy));
