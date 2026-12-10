@@ -213,10 +213,15 @@ input { font: inherit; }
 .opt-label { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--muted); margin: 8px 0 6px; display: block; }
 .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; }
 .seg-btn {
-  padding: 10px 4px; border-radius: 10px;
-  background: var(--grey-bg); font-weight: 700; font-size: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; padding: 7px 2px; border-radius: 10px;
+  background: var(--grey-bg); font-weight: 700; font-size: 13px; line-height: 1.15;
   border: 2px solid transparent;
 }
+.seg-ic { font-size: 18px; line-height: 1; }
+.seg-tx { white-space: nowrap; }
+#seg-type { grid-template-columns: repeat(5, 1fr); }
+#seg-pay { grid-template-columns: repeat(3, 1fr); }
 .seg-btn.active { background: var(--yellow-soft); border-color: var(--yellow); }
 .seg-btn:disabled { opacity: 0.3; }
 

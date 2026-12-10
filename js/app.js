@@ -15,6 +15,7 @@ const ORDER_TYPES = [
   { id: 'paket', label: 'Paket',     icon: '🛍' },
   { id: 'wolt',  label: 'Wolt',      icon: '🛵' },
   { id: 'bolt',  label: 'Bolt Food', icon: '🛵' },
+  { id: 'personal', label: 'Personal', icon: '👤' }, // işçinin özü üçün aldığı
 ];
 const PAY_METHODS = [
   { id: 'nagd',      label: 'Nağd',      icon: '💵' },
@@ -189,7 +190,7 @@ function renderMenu() {
  * ============================================================ */
 function renderSeg(el, list, current, disabledIds = []) {
   el.innerHTML = list
-    .map((o) => `<button class="seg-btn ${o.id === current ? 'active' : ''}" data-id="${o.id}" ${disabledIds.includes(o.id) ? 'disabled' : ''}>${o.icon} ${esc(o.label)}</button>`)
+    .map((o) => `<button class="seg-btn ${o.id === current ? 'active' : ''}" data-id="${o.id}" ${disabledIds.includes(o.id) ? 'disabled' : ''}><span class="seg-ic">${o.icon}</span><span class="seg-tx">${esc(o.label)}</span></button>`)
     .join('');
 }
 
