@@ -140,12 +140,13 @@ function renderMenu() {
         ? `<img src="${m.img}" alt="" loading="lazy">`
         : `<span class="emoji">${m.icon || '🍴'}</span>`;
       return `
-      <div class="dish ${qty ? 'in-cart' : ''} ${m.img ? '' : 'dish-drink'}" data-id="${m.id}">
+      <div class="dish ${qty ? 'in-cart' : ''} ${m.img ? '' : 'dish-drink'} ${m.contents ? 'dish-combo' : ''}" data-id="${m.id}">
         <button class="dish-main" data-add="${m.id}">
           ${m.badge ? `<span class="dish-badge">${esc(m.badge)}</span>` : ''}
           <span class="dish-pic">${pic}</span>
           <span class="dish-name">${esc(m.name)}</span>
           ${m.note ? `<span class="dish-note">${esc(m.note)}</span>` : ''}
+          ${m.contents ? `<span class="dish-contents">${m.contents.map((c) => `<span>${esc(c)}</span>`).join('')}</span>` : ''}
           <span class="dish-price">${fmt(m.price)} <small>AZN</small></span>
         </button>
         <div class="dish-stepper">

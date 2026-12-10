@@ -7,6 +7,7 @@
  * Köhnə sifarişlər öz qiymətini saxlayır — qiymət dəyişsə, keçmiş hesabat dəyişmir.
  */
 window.MENU_CATEGORIES = [
+  { id: 'combo', name: '⭐ Kombolar' },
   { id: 'doner', name: 'Dönər & Şaurma' },
   { id: 'snack', name: 'Qəlyanaltı' },
   { id: 'soup',  name: 'Şorbalar' },
@@ -14,6 +15,16 @@ window.MENU_CATEGORIES = [
 ];
 
 window.MENU = [
+  // Kombolar — "contents" kartda tərkib kimi göstərilir
+  { id: 'kombo-doner-merci', cat: 'combo', name: 'Kombo: Dönər + Mərci + Ayran', price: 550,  img: 'img/kombo-doner-merci.jpg',
+    contents: ['Toyuq dönər çörəkdə', 'Mərci şorbası', 'Ayran'] },
+  { id: 'kombo-mektebli',    cat: 'combo', name: 'Məktəbli kombosu',             price: 790,  img: 'img/kombo-mektebli.jpg',
+    contents: ['2 × Toyuq dönər çörəkdə', '2 × Ayran', '1 × Kartof fri'] },
+  { id: 'kombo-basdirma-3',  cat: 'combo', name: 'Kombo: 3 Basdırma + Cola 1 L', price: 990,  img: 'img/kombo-basdirma-3.jpg',
+    contents: ['3 × Basdırma toyuq dönər', '1 × Coca-Cola 1 L'] },
+  { id: 'kombo-lavas-3',     cat: 'combo', name: 'Kombo: 3 Lavaş + 3 Cola + Fri', price: 1090, img: 'img/kombo-lavas-3.jpg',
+    contents: ['3 × Toyuq dönər lavaşda', '3 × Coca-Cola 0.3 L', '1 × Kartof fri'] },
+
   // Dönər & Şaurma
   { id: 'basdirma-toyuq',    cat: 'doner', name: 'Basdırma toyuq',        price: 300, img: 'img/basdirma-toyuq.jpg', badge: 'Ən çox sifariş edilən' },
   { id: 'toyuq-doner-corek', cat: 'doner', name: 'Toyuq dönər çörəkdə',   price: 250, img: 'img/toyuq-doner-corek.jpg' },
