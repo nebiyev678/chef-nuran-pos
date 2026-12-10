@@ -256,10 +256,13 @@ input { font: inherit; }
 .quick { display: flex; gap: 6px; flex-wrap: wrap; }
 .report-toolbar .btn-excel { margin-left: auto; }
 
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
 .kpi { background: #fff; border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
 .kpi-main { background: var(--navy); color: #fff; }
 .kpi-main .kpi-val { color: var(--yellow); }
+.kpi-expense .kpi-val { color: var(--red); }
+.kpi-net .kpi-val { color: var(--green); }
+.kpi-net.negative .kpi-val { color: var(--red); }
 .kpi-label { font-size: 12px; font-weight: 800; text-transform: uppercase; opacity: 0.75; }
 .kpi-val { font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .kpi-unit { font-size: 12px; opacity: 0.7; }
@@ -278,6 +281,42 @@ input { font: inherit; }
 .order.cancelled .order-total, .order.cancelled .order-items { text-decoration: line-through; opacity: 0.6; }
 .link { color: var(--navy); font-weight: 700; font-size: 13px; padding: 4px 0; text-decoration: underline; }
 .link-red { color: var(--red); }
+
+/* ---------------- Expenses ---------------- */
+#view-expense { padding: 16px; max-width: 1200px; margin: 0 auto; }
+.exp-layout { display: grid; grid-template-columns: 400px 1fr; gap: 12px; align-items: start; }
+.exp-form-panel form { display: flex; flex-direction: column; }
+.exp-form-panel .opt-label { margin-top: 12px; }
+.opt-hint { text-transform: none; font-weight: 600; }
+.field {
+  width: 100%; padding: 12px 14px; font-size: 16px;
+  border: 2px solid var(--grey-line); border-radius: 12px; background: #fff; color: var(--text);
+}
+.field:focus { outline: none; border-color: var(--yellow); }
+.field-amount { font-weight: 800; font-size: 18px; }
+select.field { width: auto; padding-right: 8px; }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip-sm { padding: 6px 12px; font-size: 13px; border-width: 1.5px; }
+.exp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.qty-unit { display: flex; gap: 6px; }
+.qty-unit .field:first-child { min-width: 0; }
+.unit-price { font-size: 13px; min-height: 18px; margin-top: 6px; }
+.exp-form-panel .btn-block { margin-top: 16px; }
+
+.exp-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.exp-list-head h3 { margin: 0; }
+.exp-total {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px; background: #fdeeee;
+  font-weight: 700;
+}
+.exp-total strong { font-size: 22px; color: var(--red); font-variant-numeric: tabular-nums; }
+.exp-item { display: grid; grid-template-columns: 1fr auto 36px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--grey-line); }
+.exp-name { font-weight: 700; }
+.exp-meta { font-size: 13px; }
+.exp-amount { font-weight: 800; font-variant-numeric: tabular-nums; }
+.icon-btn-sm { width: 32px; height: 32px; font-size: 13px; color: var(--muted); display: grid; place-items: center; }
+.icon-btn-sm:active { background: #fde2e2; color: var(--red); }
 
 /* ---------------- Toast ---------------- */
 .toast {
@@ -321,8 +360,20 @@ input { font: inherit; }
   .cart-bar.has-items { background: var(--green); }
 
   .kpis { grid-template-columns: 1fr 1fr; }
+  .kpi-main, .kpi:last-child { grid-column: 1 / -1; }
+  .exp-layout { grid-template-columns: 1fr; }
+  .quick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .quick::-webkit-scrollbar { display: none; }
+  .quick .chip { flex-shrink: 0; }
+  .exp-list-head { flex-direction: column; align-items: stretch; }
+  .report-toolbar .quick { width: 100%; }
   .report-grid { grid-template-columns: 1fr; }
   .report-toolbar .btn-excel { margin-left: 0; width: 100%; }
+}
+
+@media (max-width: 520px) {
+  .brand-name { display: none; }
+  .tabs { margin-left: auto; }
 }
 
 @media (max-width: 420px) {

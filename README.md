@@ -23,13 +23,21 @@ Ofisiant menyudan yeməkləri seçir → **Təsdiqlə** → **Ödəniş** → si
 - Məhsullar üzrə satış
 - Sifarişlərin siyahısı — səhv sifarişi **Ləğv et** (dövriyyədən çıxılır, lazım olsa **Bərpa et**)
 
-**⬇ Excel-ə yüklə** düyməsi `Chef-Nuran-satis_GG-AA-İİ.xlsx` faylı yaradır, 3 vərəqlə:
+**⬇ Excel-ə yüklə** düyməsi `Chef-Nuran-hesabat_İİİİ-AA-GG.xlsx` faylı yaradır, 4 vərəqlə:
 
 | Vərəq | Məzmun |
 |---|---|
-| **Xülasə** | Dövriyyə, sifariş sayı, orta çek, ödəniş / növ / məhsul üzrə cəmlər |
+| **Xülasə** | Dövriyyə, xərclər, qalan, sifariş sayı, orta çek, ödəniş / növ / məhsul / xərc üzrə cəmlər |
 | **Sifarişlər** | Hər sifariş bir sətir: tarix, saat, №, növ, ödəniş, məhsullar, cəm, alınan, qalıq, status |
 | **Satış sətirləri** | Hər satılan məhsul bir sətir — Excel-də filtr və Pivot Table üçün |
+| **Xərclər** | Hər alış bir sətir: tarix, nə alınıb, miqdar, vahidin qiyməti, məbləğ |
+
+## Xərclər
+
+**💸 Xərclər** bölməsində alışları yazın: nə alındı (Ət, Pomidor, Xiyar… düymələri ilə tez seçmək olar),
+miqdar (istəyə görə, məs. 5 kq), ödənilən məbləğ və tarix. Miqdar yazılsa, vahidin qiyməti
+(məs. 1 kq = 12.00 AZN) avtomatik hesablanır. Səhv yazılanı ✕ ilə silmək olar.
+**Hesabat** bölməsi seçilmiş dövr üçün **Xərclər** və **Qalan = Dövriyyə − Xərclər** göstərir.
 
 ## Vacib: məlumatlar harada saxlanılır?
 
@@ -47,8 +55,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Köhnə sifarişlər öz
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v4` → `chefnuran-v5`)
-- `index.html` → bütün `?v=4` → `?v=5`
+- `sw.js` → `VERSION` (məs. `chefnuran-v5` → `chefnuran-v6`)
+- `index.html` → bütün `?v=5` → `?v=6`
 
 ## Necə açmaq olar
 

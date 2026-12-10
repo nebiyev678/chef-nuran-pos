@@ -39,6 +39,8 @@ window.MENU = [
   { id: 'coplu-sire',        cat: 'drink', name: 'Çöplü şirə',            price: 80,  icon: '🧃' },
   { id: 'cola-03',           cat: 'drink', name: 'Coca-Cola 0.3 L',       price: 100, icon: '🥤' },
   { id: 'fanta-03',          cat: 'drink', name: 'Fanta 0.3 L',           price: 100, icon: '🥤' },
+  { id: 'cola-05',           cat: 'drink', name: 'Coca-Cola 0.5 L',       price: 150, icon: '🥤' },
+  { id: 'fanta-05',          cat: 'drink', name: 'Fanta 0.5 L',           price: 150, icon: '🥤' },
   { id: 'cola-1',            cat: 'drink', name: 'Coca-Cola 1 L',         price: 200, icon: '🍾' },
   { id: 'fanta-1',           cat: 'drink', name: 'Fanta 1 L',             price: 200, icon: '🍾' },
 ];

@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icon-192.png">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -22,6 +22,7 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" data-view="order" role="tab">🧾 Sifariş</button>
       <button class="tab" data-view="report" role="tab">📊 Hesabat</button>
+      <button class="tab" data-view="expense" role="tab">💸 Xərclər</button>
     </nav>
     <div class="clock" id="clock"></div>
   </header>
@@ -82,6 +83,8 @@
 
     <div class="kpis">
       <div class="kpi kpi-main"><div class="kpi-label">Dövriyyə</div><div class="kpi-val" id="k-turnover">0.00</div><div class="kpi-unit">AZN</div></div>
+      <div class="kpi kpi-expense"><div class="kpi-label">Xərclər</div><div class="kpi-val" id="k-expense">0.00</div><div class="kpi-unit">AZN</div></div>
+      <div class="kpi kpi-net"><div class="kpi-label">Qalan</div><div class="kpi-val" id="k-net">0.00</div><div class="kpi-unit">AZN · dövriyyə − xərc</div></div>
       <div class="kpi"><div class="kpi-label">Sifariş sayı</div><div class="kpi-val" id="k-count">0</div></div>
       <div class="kpi"><div class="kpi-label">Orta çek</div><div class="kpi-val" id="k-avg">0.00</div><div class="kpi-unit">AZN</div></div>
       <div class="kpi"><div class="kpi-label">Satılan məhsul</div><div class="kpi-val" id="k-items">0</div><div class="kpi-unit">ədəd</div></div>
@@ -101,8 +104,62 @@
         <table class="tbl" id="t-items"></table>
       </section>
       <section class="panel panel-wide">
+        <h3>Xərclər üzrə</h3>
+        <table class="tbl" id="t-exp"></table>
+      </section>
+      <section class="panel panel-wide">
         <h3>Sifarişlər</h3>
         <div id="orders-list" class="orders-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= XƏRCLƏR ================= -->
+  <main id="view-expense" class="view hidden">
+    <div class="exp-layout">
+      <section class="panel exp-form-panel">
+        <h3>Yeni xərc</h3>
+        <form id="exp-form" autocomplete="off">
+          <label class="opt-label" for="e-name">Nə alındı?</label>
+          <input class="field" id="e-name" placeholder="məs. Ət, Pomidor, Xiyar" maxlength="80" required>
+          <div class="suggest" id="e-suggest"></div>
+
+          <div class="exp-row">
+            <div>
+              <label class="opt-label" for="e-qty">Miqdar <span class="opt-hint">(istəyə görə)</span></label>
+              <div class="qty-unit">
+                <input type="text" autocomplete="off" class="field" id="e-qty" inputmode="decimal" placeholder="5">
+                <select class="field" id="e-unit" aria-label="Vahid">
+                  <option>kq</option><option>ədəd</option><option>litr</option><option>qutu</option><option>paçka</option><option>blok</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="opt-label" for="e-amount">Məbləğ (AZN)</label>
+              <input type="text" autocomplete="off" class="field field-amount" id="e-amount" inputmode="decimal" placeholder="0.00" required>
+            </div>
+          </div>
+          <div class="unit-price muted" id="e-unit-price"></div>
+
+          <label class="opt-label" for="e-date">Tarix</label>
+          <input class="field" id="e-date" type="date" required>
+
+          <button class="btn btn-primary btn-block" type="submit">+ Xərci əlavə et</button>
+        </form>
+      </section>
+
+      <section class="panel exp-list-panel">
+        <div class="exp-list-head">
+          <h3>Xərclər</h3>
+          <div class="quick" id="e-range">
+            <button class="chip" data-erange="today">Bu gün</button>
+            <button class="chip" data-erange="yesterday">Dünən</button>
+            <button class="chip" data-erange="week">Son 7 gün</button>
+            <button class="chip" data-erange="month">Bu ay</button>
+          </div>
+        </div>
+        <div class="exp-total"><span>Cəm xərc</span><strong id="e-total">0.00 AZN</strong></div>
+        <div id="exp-list" class="exp-list"></div>
       </section>
     </div>
   </main>
@@ -130,7 +187,7 @@
       </div>
       <div id="p-cash" class="cash">
         <label class="opt-label" for="p-received">Müştəridən alınan məbləğ (AZN)</label>
-        <input type="number" id="p-received" inputmode="decimal" min="0" step="0.01" placeholder="məs. 10">
+        <input type="text" autocomplete="off" id="p-received" inputmode="decimal" placeholder="məs. 10">
         <div class="quick" id="p-quick"></div>
         <div class="change">Qalıq: <strong id="p-change">—</strong></div>
       </div>
@@ -153,8 +210,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/menu.js?v=4"></script>
-  <script src="js/xlsx.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/menu.js?v=5"></script>
+  <script src="js/xlsx.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

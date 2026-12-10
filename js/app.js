@@ -7,6 +7,8 @@
  * ============================================================ */
 
 const STORE_KEY = 'chefnuran.orders.v1';
+const EXP_KEY = 'chefnuran.expenses.v1';
+const EXP_SUGGEST = ['Ət', 'Toyuq', 'Pomidor', 'Xiyar', 'Soğan', 'Kartof', 'Lavaş', 'Çörək', 'Yağ', 'Sous', 'İçkilər', 'Qablaşdırma'];
 
 const ORDER_TYPES = [
   { id: 'zal',   label: 'Zalda',     icon: '🍽' },
@@ -54,6 +56,46 @@ function loadOrders() {
 function saveOrders(orders) {
   localStorage.setItem(STORE_KEY, JSON.stringify(orders));
 }
+function loadExpenses() {
+  try {
+    const v = JSON.parse(localStorage.getItem(EXP_KEY));
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function saveExpenses(list) {
+  localStorage.setItem(EXP_KEY, JSON.stringify(list));
+}
+function expensesInRange(from, to) {
+  return loadExpenses()
+    .filter((e) => e.day >= from && e.day <= to)
+    .sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
+}
+function expenseByName(list) {
+  const g = {};
+  for (const e of list) {
+    const k = e.name.trim().toLowerCase();
+    (g[k] ||= { name: e.name.trim(), count: 0, sum: 0, qty: {}, }).count++;
+    g[k].sum += e.amount;
+    if (e.qty) g[k].qty[e.unit] = (g[k].qty[e.unit] || 0) + e.qty;
+  }
+  return Object.values(g).sort((a, b) => b.sum - a.sum);
+}
+const qtyText = (qty) => Object.entries(qty).map(([u, n]) => `${+n.toFixed(3)} ${u}`).join(', ');
+const parseMoney = (v) => {
+  const n = parseFloat(String(v).replace(',', '.'));
+  return isFinite(n) ? Math.round(n * 100) : null;
+};
+function rangeDates(kind) {
+  const now = new Date();
+  let from = new Date(now), to = new Date(now);
+  if (kind === 'yesterday') { from.setDate(now.getDate() - 1); to = new Date(from); }
+  if (kind === 'week') from.setDate(now.getDate() - 6);
+  if (kind === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
+  return { from: dayKey(from), to: dayKey(to) };
+}
+
 function nextOrderNo(orders = loadOrders()) {
   const today = dayKey();
   return orders.filter((o) => o.day === today).reduce((m, o) => Math.max(m, o.no), 0) + 1;
@@ -331,13 +373,9 @@ function getRange() {
 }
 
 function setRange(kind) {
-  const now = new Date();
-  let from = new Date(now), to = new Date(now);
-  if (kind === 'yesterday') { from.setDate(now.getDate() - 1); to = new Date(from); }
-  if (kind === 'week') from.setDate(now.getDate() - 6);
-  if (kind === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
-  $('#r-from').value = dayKey(from);
-  $('#r-to').value = dayKey(to);
+  const { from, to } = rangeDates(kind);
+  $('#r-from').value = from;
+  $('#r-to').value = to;
   $$('[data-range]').forEach((b) => b.classList.toggle('active', b.dataset.range === kind));
   renderReport();
 }
@@ -357,7 +395,20 @@ function groupTable(list, data, total) {
 function renderReport() {
   const { from, to } = getRange();
   const s = summarize(ordersInRange(from, to));
+  const exps = expensesInRange(from, to);
+  const expTotal = exps.reduce((t, e) => t + e.amount, 0);
+  const net = s.turnover - expTotal;
   $('#k-turnover').textContent = fmt(s.turnover);
+  $('#k-expense').textContent = fmt(expTotal);
+  $('#k-net').textContent = (net < 0 ? '−' : '') + fmt(Math.abs(net));
+  $('#k-net').closest('.kpi').classList.toggle('negative', net < 0);
+  const eg = expenseByName(exps);
+  $('#t-exp').innerHTML =
+    '<tr><th>Nə alınıb</th><th class="num">Miqdar</th><th class="num">AZN</th></tr>' +
+    (eg.length
+      ? eg.map((r) => `<tr><td>${esc(r.name)}</td><td class="num muted">${esc(qtyText(r.qty)) || '—'}</td><td class="num">${fmt(r.sum)}</td></tr>`).join('') +
+        `<tr class="total-row"><td>Cəm</td><td></td><td class="num">${fmt(expTotal)}</td></tr>`
+      : '<tr><td colspan="3" class="muted">Bu dövrdə xərc yazılmayıb</td></tr>');
   $('#k-count').textContent = s.count;
   $('#k-avg').textContent = fmt(s.avg);
   $('#k-items').textContent = s.items;
@@ -422,14 +473,19 @@ function exportExcel() {
   const B = (v) => ({ v, s: 'bold' });
   const toDate = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d); };
   const period = from === to ? dateStr(toDate(from)) : `${dateStr(toDate(from))} — ${dateStr(toDate(to))}`;
+  const exps = expensesInRange(from, to);
+  const expTotal = exps.reduce((t, e) => t + e.amount, 0);
+  const eg = expenseByName(exps);
 
   // 1) Xülasə
   const sum = [
-    [{ v: 'Chef Nuran — Satış hesabatı', s: 'title' }],
+    [{ v: 'Chef Nuran — Satış və xərc hesabatı', s: 'title' }],
     ['Dövr', period],
     ['Hazırlanıb', `${dateStr(new Date())} ${timeStr(new Date())}`],
     [],
     [B('Dövriyyə (AZN)'), bmoney(s.turnover)],
+    [B('Xərclər (AZN)'), bmoney(expTotal)],
+    [B('Qalan: dövriyyə − xərc (AZN)'), bmoney(s.turnover - expTotal)],
     [B('Sifariş sayı'), s.count],
     [B('Orta çek (AZN)'), money(s.avg)],
     [B('Satılan məhsul (ədəd)'), s.items],
@@ -446,6 +502,21 @@ function exportExcel() {
     [H('Məhsul'), H('Say'), H('Məbləğ (AZN)')],
     ...s.itemRows.map((r) => [r.name, r.qty, money(r.sum)]),
     [B('Cəm'), { v: s.items, s: 'bold' }, bmoney(s.turnover)],
+    [],
+    [H('Xərc (nə alınıb)'), H('Miqdar'), H('Məbləğ (AZN)')],
+    ...eg.map((r) => [r.name, qtyText(r.qty) || null, money(r.sum)]),
+    [B('Cəm'), null, bmoney(expTotal)],
+  ];
+
+  // 4) Xərclər (hər alış ayrıca sətir)
+  const expRows = [
+    [H('Tarix'), H('Saat'), H('Nə alınıb'), H('Miqdar'), H('Vahid'), H('Vahidin qiyməti (AZN)'), H('Məbləğ (AZN)')],
+    ...exps.map((e) => [
+      { v: toDate(e.day), s: 'date' }, e.time, e.name,
+      e.qty || null, e.qty ? e.unit : null,
+      e.qty ? money(Math.round(e.amount / e.qty)) : null,
+      money(e.amount),
+    ]),
   ];
 
   // 2) Sifarişlər (ləğv edilənlər də daxil, statusu ilə)
@@ -483,9 +554,10 @@ function exportExcel() {
     { name: 'Xülasə', cols: [30, 16, 16], rows: sum },
     { name: 'Sifarişlər', cols: [12, 8, 11, 12, 12, 60, 12, 13, 12, 13], freeze: 1, filter: true, rows: ordersRows },
     { name: 'Satış sətirləri', cols: [12, 8, 11, 12, 12, 26, 13, 7, 14], freeze: 1, filter: true, rows: lineRows },
+    { name: 'Xərclər', cols: [12, 8, 26, 10, 8, 20, 14], freeze: 1, filter: true, rows: expRows },
   ]);
 
-  const fname = `Chef-Nuran-satis_${from}${from === to ? '' : '_' + to}.xlsx`;
+  const fname = `Chef-Nuran-hesabat_${from}${from === to ? '' : '_' + to}.xlsx`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = fname;
@@ -496,13 +568,112 @@ function exportExcel() {
 }
 
 /* ============================================================
+ * XƏRCLƏR
+ * ============================================================ */
+const expState = { range: 'today' };
+
+function renderSuggest() {
+  const counts = {};
+  for (const e of loadExpenses()) {
+    const n = e.name.trim();
+    counts[n] = (counts[n] || 0) + 1;
+  }
+  const recent = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const seen = new Set();
+  const names = [...recent, ...EXP_SUGGEST].filter((n) => {
+    const k = n.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).slice(0, 14);
+  $('#e-suggest').innerHTML = names.map((n) => `<button type="button" class="chip chip-sm" data-ename="${esc(n)}">${esc(n)}</button>`).join('');
+}
+
+function updateUnitPrice() {
+  const amount = parseMoney($('#e-amount').value);
+  const qty = parseFloat(String($('#e-qty').value).replace(',', '.'));
+  $('#e-unit-price').textContent = amount && qty > 0 ? `1 ${$('#e-unit').value} = ${azn(Math.round(amount / qty))}` : '';
+}
+
+function renderExpenses() {
+  const { from, to } = rangeDates(expState.range);
+  $$('[data-erange]').forEach((b) => b.classList.toggle('active', b.dataset.erange === expState.range));
+  const list = expensesInRange(from, to).reverse();
+  const total = list.reduce((t, e) => t + e.amount, 0);
+  $('#e-total').textContent = azn(total);
+  $('#exp-list').innerHTML = list.length
+    ? list.map((e) => {
+        const unitPrice = e.qty ? ` · 1 ${esc(e.unit)} = ${fmt(Math.round(e.amount / e.qty))}` : '';
+        const when = (from !== to ? e.day.split('-').reverse().join('.') + ' ' : '') + e.time;
+        return `
+        <div class="exp-item">
+          <div class="exp-info">
+            <div class="exp-name">${esc(e.name)}</div>
+            <div class="exp-meta muted">${when}${e.qty ? ` · ${+e.qty.toFixed(3)} ${esc(e.unit)}` : ''}${unitPrice}</div>
+          </div>
+          <div class="exp-amount">${fmt(e.amount)}</div>
+          <button class="icon-btn icon-btn-sm" data-edel="${e.id}" aria-label="Sil">✕</button>
+        </div>`;
+      }).join('')
+    : '<div class="empty muted">Bu dövrdə xərc yazılmayıb</div>';
+  renderSuggest();
+}
+
+function addExpense(ev) {
+  ev.preventDefault();
+  const name = $('#e-name').value.trim();
+  const amount = parseMoney($('#e-amount').value);
+  const qtyRaw = parseFloat(String($('#e-qty').value).replace(',', '.'));
+  const day = $('#e-date').value || dayKey();
+  if (!name) { toast('Nə alındığını yazın'); $('#e-name').focus(); return; }
+  if (!amount || amount <= 0) { toast('Məbləği yazın'); $('#e-amount').focus(); return; }
+  const now = new Date();
+  const list = loadExpenses();
+  list.push({
+    id: `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    ts: now.toISOString(),
+    day,
+    time: timeStr(now),
+    name,
+    qty: qtyRaw > 0 ? qtyRaw : null,
+    unit: $('#e-unit').value,
+    amount,
+  });
+  try {
+    saveExpenses(list);
+  } catch (e) {
+    alert('Xərci yadda saxlamaq olmadı! ' + e.message);
+    return;
+  }
+  toast(`Əlavə olundu: ${name} — ${azn(amount)}`);
+  $('#e-name').value = '';
+  $('#e-qty').value = '';
+  $('#e-amount').value = '';
+  updateUnitPrice();
+  // Əlavə olunan günü göstər
+  if (day !== dayKey()) expState.range = day >= rangeDates('week').from ? 'week' : 'month';
+  renderExpenses();
+  $('#e-name').focus();
+}
+
+function deleteExpense(id) {
+  const list = loadExpenses();
+  const e = list.find((x) => x.id === id);
+  if (!e || !confirm(`"${e.name} — ${azn(e.amount)}" xərcini silmək istəyirsiniz?`)) return;
+  saveExpenses(list.filter((x) => x.id !== id));
+  renderExpenses();
+}
+
+/* ============================================================
  * NAVİQASİYA və HADİSƏLƏR
  * ============================================================ */
 function showView(v) {
   $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
   $('#view-order').classList.toggle('hidden', v !== 'order');
   $('#view-report').classList.toggle('hidden', v !== 'report');
+  $('#view-expense').classList.toggle('hidden', v !== 'expense');
   if (v === 'report') renderReport();
+  if (v === 'expense') { $('#e-date').value = dayKey(); renderExpenses(); }
   window.scrollTo(0, 0);
 }
 
@@ -579,6 +750,25 @@ function bind() {
   $('#r-from').addEventListener('change', () => { $$('[data-range]').forEach((b) => b.classList.remove('active')); renderReport(); });
   $('#r-to').addEventListener('change', () => { $$('[data-range]').forEach((b) => b.classList.remove('active')); renderReport(); });
   $('#btn-excel').addEventListener('click', exportExcel);
+
+  $('#exp-form').addEventListener('submit', addExpense);
+  $('#e-suggest').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ename]');
+    if (!b) return;
+    $('#e-name').value = b.dataset.ename;
+    $('#e-qty').focus();
+  });
+  ['#e-amount', '#e-qty', '#e-unit'].forEach((sel) => $(sel).addEventListener('input', updateUnitPrice));
+  $('#e-range').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-erange]');
+    if (!b) return;
+    expState.range = b.dataset.erange;
+    renderExpenses();
+  });
+  $('#exp-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-edel]');
+    if (b) deleteExpense(b.dataset.edel);
+  });
   $('#orders-list').addEventListener('click', (e) => {
     const c = e.target.closest('[data-cancel]');
     const r = e.target.closest('[data-restore]');
@@ -593,6 +783,7 @@ function init() {
   renderMenu();
   renderCart();
   setRange('today');
+  $('#e-date').value = dayKey();
   tickClock();
   setInterval(tickClock, 15000);
 
