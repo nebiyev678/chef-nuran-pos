@@ -1,9 +1,9 @@
 // Oflayn iş üçün: tətbiq faylları keşdə saxlanılır.
 // Faylları dəyişəndə həm buradakı VERSION-u, həm də index.html-dəki "?v=" nömrəsini artırın
 // ki, bütün cihazlar eyni anda yeni versiyanı yükləsin (köhnə və yeni fayllar qarışmasın).
-const VERSION = 'chefnuran-v8';
+const VERSION = 'chefnuran-v9';
 const FILES = [
-  './', 'index.html', 'css/style.css', 'js/menu.js', 'js/xlsx.js', 'js/app.js', 'manifest.webmanifest',
+  './', 'index.html', 'css/style.css', 'js/menu.js', 'js/xlsx.js', 'js/sync.js', 'js/app.js', 'manifest.webmanifest',
   'img/icon.svg', 'img/icon-192.png', 'img/icon-512.png',
   'img/basdirma-toyuq.jpg', 'img/toyuq-doner-corek.jpg', 'img/toyuq-doner-lavas.jpg', 'img/saurma-lavas.jpg',
   'img/saurma-corek.jpg', 'img/porsiya-doner.jpg', 'img/plovustu-doner.jpg', 'img/nagets-fri.jpg',

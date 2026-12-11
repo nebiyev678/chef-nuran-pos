@@ -70,7 +70,7 @@ function saveExpenses(list) {
 }
 function expensesInRange(from, to) {
   return loadExpenses()
-    .filter((e) => e.day >= from && e.day <= to)
+    .filter((e) => !e.deleted && e.day >= from && e.day <= to)
     .sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
 }
 function expenseByName(list) {
@@ -341,6 +341,8 @@ function finishOrder() {
     received,
     change,
     status: 'ok',
+    device: Sync.deviceName(),
+    updatedAt: now.toISOString(),
   };
   orders.push(order);
   try {
@@ -349,6 +351,7 @@ function finishOrder() {
     alert('Sifarişi yadda saxlamaq olmadı! Yaddaş dolu ola bilər. Hesabatı Excel-ə yükləyin.\n\n' + e.message);
     return;
   }
+  Sync.queue('order', order);
 
   $('#d-title').textContent = `Sifariş #${order.no} tamamlandı`;
   $('#d-sub').textContent =
@@ -494,12 +497,28 @@ function setOrderStatus(id, status) {
   o.status = status;
   if (status === 'cancelled') o.cancelledAt = new Date().toISOString();
   else delete o.cancelledAt;
+  o.updatedAt = new Date().toISOString();
   saveOrders(orders);
+  Sync.queue('order', o);
   renderReport();
   renderCart();
 }
 
 /* ---------------- Excel ---------------- */
+async function exportExcelSynced() {
+  const btn = $('#btn-excel');
+  if (Sync.enabled()) {
+    btn.disabled = true;
+    const old = btn.textContent;
+    btn.textContent = '☁️ Yenilənir…';
+    await Sync.syncNow();
+    btn.textContent = old;
+    btn.disabled = false;
+    renderReport();
+  }
+  exportExcel();
+}
+
 function exportExcel() {
   const { from, to } = getRange();
   const all = ordersInRange(from, to, true);
@@ -620,7 +639,7 @@ const expState = { range: 'today' };
 
 function renderSuggest() {
   const counts = {};
-  for (const e of loadExpenses()) {
+  for (const e of loadExpenses().filter((x) => !x.deleted)) {
     const n = e.name.trim();
     counts[n] = (counts[n] || 0) + 1;
   }
@@ -684,6 +703,8 @@ function addExpense(ev) {
     qty: qtyRaw > 0 ? qtyRaw : null,
     unit: $('#e-unit').value,
     amount,
+    device: Sync.deviceName(),
+    updatedAt: now.toISOString(),
   });
   try {
     saveExpenses(list);
@@ -691,6 +712,7 @@ function addExpense(ev) {
     alert('Xərci yadda saxlamaq olmadı! ' + e.message);
     return;
   }
+  Sync.queue('expense', list[list.length - 1]);
   toast(`Əlavə olundu: ${name} — ${azn(amount)}`);
   $('#e-name').value = '';
   $('#e-qty').value = '';
@@ -706,20 +728,202 @@ function deleteExpense(id) {
   const list = loadExpenses();
   const e = list.find((x) => x.id === id);
   if (!e || !confirm(`"${e.name} — ${azn(e.amount)}" xərcini silmək istəyirsiniz?`)) return;
-  saveExpenses(list.filter((x) => x.id !== id));
+  e.deleted = true;
+  e.updatedAt = new Date().toISOString();
+  saveExpenses(list);
+  Sync.queue('expense', e);
   renderExpenses();
+}
+
+/* ============================================================
+ * SİNXRONİZASİYA (bütün cihazlar — Google Sheets)
+ * ============================================================ */
+Sync.rowFor = (kind, d) => (kind === 'order'
+  ? [d.day, d.time, d.no, label(ORDER_TYPES, d.type), label(PAY_METHODS, d.pay),
+     d.items.map((i) => `${i.name} × ${i.qty}${i.gift ? ' (hədiyyə)' : ''}`).join(', '),
+     d.total / 100, d.status === 'cancelled' ? 'Ləğv edilib' : 'Ödənilib', d.device || '']
+  : [d.day, d.time, d.name, d.qty || '', d.qty ? d.unit : '', d.amount / 100, d.deleted ? 'Silinib' : '', d.device || '']);
+
+function mergeById(local, remote) {
+  if (!remote.length) return null;
+  const byId = new Map(local.map((r) => [r.id, r]));
+  let changed = false;
+  for (const r of remote) {
+    if (!r || !r.id) continue;
+    const l = byId.get(r.id);
+    if (!l || (r.updatedAt || r.ts || '') > (l.updatedAt || l.ts || '')) {
+      byId.set(r.id, r);
+      changed = true;
+    }
+  }
+  return changed ? [...byId.values()] : null;
+}
+
+Sync.onPull = (orders, expenses) => {
+  const o = mergeById(loadOrders(), orders);
+  if (o) saveOrders(o);
+  const e = mergeById(loadExpenses(), expenses);
+  if (e) saveExpenses(e);
+};
+
+// Sinxronu ilk dəfə qoşanda bu cihazdakı köhnə qeydlər də göndərilsin
+function queueAllLocal() {
+  const stamp = (r) => ({
+    ...r,
+    updatedAt: r.updatedAt || r.ts || new Date().toISOString(),
+    device: !r.device || r.device === Sync.deviceId() ? Sync.deviceName() : r.device,
+  });
+  Sync.queueMany('order', loadOrders().map(stamp));
+  Sync.queueMany('expense', loadExpenses().map(stamp));
+}
+
+function renderSyncPill(st) {
+  const pill = $('#sync-pill');
+  let cls = 'off', text = 'Lokal';
+  if (st.enabled) {
+    if (st.busy) { cls = 'busy'; text = 'Yenilənir…'; }
+    else if (st.error) { cls = 'err'; text = st.pending ? `${st.pending} gözləyir` : 'Xəta'; }
+    else if (st.pending) { cls = 'busy'; text = `${st.pending} gözləyir`; }
+    else { cls = 'ok'; text = 'Sinxron'; }
+  }
+  pill.className = `sync-pill sync-${cls}`;
+  $('#sync-pill-text').textContent = text;
+  pill.title = st.enabled ? (st.error || 'Bütün cihazlar sinxrondur') : 'Sifarişlər yalnız bu cihazdadır';
+  if ($('#dlg-sync').open) renderSyncStatus(st);
+}
+
+function renderSyncStatus(st = Sync.status()) {
+  const el = $('#s-status');
+  if (!st.enabled) {
+    el.className = 'sync-status';
+    el.textContent = 'Sinxron qoşulmayıb — sifarişlər yalnız bu cihazda saxlanılır.';
+    return;
+  }
+  const last = st.last ? timeStr(new Date(st.last)) : '—';
+  if (st.error) {
+    el.className = 'sync-status sync-status-err';
+    el.textContent = `⚠️ ${st.error}${st.pending ? ` · ${st.pending} qeyd göndərilməyib` : ''}`;
+  } else if (st.pending || st.busy) {
+    el.className = 'sync-status sync-status-busy';
+    el.textContent = `⏳ Göndərilir… ${st.pending ? `(${st.pending} qeyd)` : ''}`;
+  } else {
+    el.className = 'sync-status sync-status-ok';
+    el.textContent = `✔ Sinxrondur · son yenilənmə ${last}`;
+  }
+}
+
+const appBase = () => location.href.split('#')[0];
+
+function openSyncDialog() {
+  const c = Sync.cfg() || {};
+  $('#s-url').value = c.url || '';
+  $('#s-key').value = c.key || '';
+  $('#s-name').value = c.name || '';
+  $('#s-link-box').classList.add('hidden');
+  $('#s-off').classList.toggle('hidden', !Sync.enabled());
+  $('#s-link').classList.toggle('hidden', !Sync.enabled());
+  renderSyncStatus();
+  $('#dlg-sync').showModal();
+}
+
+async function saveSync() {
+  const url = $('#s-url').value.trim();
+  const key = $('#s-key').value.trim();
+  const name = $('#s-name').value.trim();
+  if (!/^https?:\/\//.test(url)) { toast('Google Apps Script URL-ni yazın'); $('#s-url').focus(); return; }
+  if (!key) { toast('Parolu yazın'); $('#s-key').focus(); return; }
+  const btn = $('#s-save');
+  btn.disabled = true;
+  btn.textContent = 'Yoxlanılır…';
+  try {
+    await Sync.test({ url, key });
+  } catch (e) {
+    const el = $('#s-status');
+    el.className = 'sync-status sync-status-err';
+    el.textContent = `⚠️ Qoşulmaq olmadı: ${e.name === 'TypeError' ? 'URL səhvdir və ya internet yoxdur' : e.message}`;
+    return;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Yadda saxla və qoş';
+  }
+  const prev = Sync.cfg();
+  const serverChanged = !prev || prev.url !== url || prev.key !== key;
+  Sync.setCfg({ url, key, name });
+  if (serverChanged) queueAllLocal();
+  $('#s-off').classList.remove('hidden');
+  $('#s-link').classList.remove('hidden');
+  toast('☁️ Sinxron qoşuldu');
+  await Sync.syncNow();
+  rerenderCurrent();
+}
+
+function showSyncLink() {
+  const c = Sync.cfg();
+  if (!c) return;
+  const link = Sync.linkFor(c, appBase());
+  $('#s-link-input').value = link;
+  $('#s-link-box').classList.remove('hidden');
+  $('#s-link-input').select();
+  if (navigator.share) {
+    navigator.share({ title: 'Chef Nuran — Kassa', text: 'Bu linki açın — cihaz sinxrona qoşulacaq', url: link }).catch(() => {});
+  }
+}
+
+async function copySyncLink() {
+  const v = $('#s-link-input').value;
+  try {
+    await navigator.clipboard.writeText(v);
+    toast('Link kopyalandı');
+  } catch {
+    $('#s-link-input').select();
+    document.execCommand('copy');
+    toast('Link kopyalandı');
+  }
+}
+
+function disableSync() {
+  const pending = Sync.status().pending;
+  const msg = pending
+    ? `${pending} qeyd hələ serverə göndərilməyib! Söndürsəniz, onlar yalnız bu cihazda qalacaq. Söndürülsün?`
+    : 'Sinxron söndürülsün? Qeydlər bu cihazda qalacaq, amma başqa cihazlarla paylaşılmayacaq.';
+  if (!confirm(msg)) return;
+  Sync.setCfg(null);
+  $('#dlg-sync').close();
+  toast('Sinxron söndürüldü');
+}
+
+// #sync=... linki ilə açılanda avtomatik qoşul
+function importSyncLink() {
+  const c = Sync.parseLink(location.hash);
+  if (!c) return;
+  history.replaceState(null, '', appBase());
+  const prev = Sync.cfg();
+  if (prev && prev.url === c.url && prev.key === c.key) return;
+  Sync.setCfg({ ...c, name: (prev && prev.name) || '' });
+  queueAllLocal();
+  toast('☁️ Bu cihaz sinxrona qoşuldu');
+  Sync.syncNow().then(rerenderCurrent);
 }
 
 /* ============================================================
  * NAVİQASİYA və HADİSƏLƏR
  * ============================================================ */
+let currentView = 'order';
+function rerenderCurrent() {
+  renderCart();
+  if (currentView === 'report') renderReport();
+  if (currentView === 'expense') renderExpenses();
+}
+
 function showView(v) {
+  currentView = v;
   $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
   $('#view-order').classList.toggle('hidden', v !== 'order');
   $('#view-report').classList.toggle('hidden', v !== 'report');
   $('#view-expense').classList.toggle('hidden', v !== 'expense');
   if (v === 'report') renderReport();
   if (v === 'expense') { $('#e-date').value = dayKey(); renderExpenses(); }
+  if (v !== 'order' && Sync.enabled()) Sync.syncNow().then(rerenderCurrent);
   window.scrollTo(0, 0);
 }
 
@@ -797,7 +1001,20 @@ function bind() {
   $$('[data-range]').forEach((b) => b.addEventListener('click', () => setRange(b.dataset.range)));
   $('#r-from').addEventListener('change', () => { $$('[data-range]').forEach((b) => b.classList.remove('active')); renderReport(); });
   $('#r-to').addEventListener('change', () => { $$('[data-range]').forEach((b) => b.classList.remove('active')); renderReport(); });
-  $('#btn-excel').addEventListener('click', exportExcel);
+  $('#btn-excel').addEventListener('click', exportExcelSynced);
+
+  $('#sync-pill').addEventListener('click', openSyncDialog);
+  $('#s-save').addEventListener('click', saveSync);
+  $('#s-now').addEventListener('click', () => Sync.syncNow().then(rerenderCurrent));
+  $('#s-link').addEventListener('click', showSyncLink);
+  $('#s-copy').addEventListener('click', copySyncLink);
+  $('#s-off').addEventListener('click', disableSync);
+  $('#s-close').addEventListener('click', () => $('#dlg-sync').close());
+  Sync.on(renderSyncPill);
+  window.addEventListener('online', () => Sync.syncNow().then(rerenderCurrent));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') Sync.syncNow().then(rerenderCurrent);
+  });
 
   $('#exp-form').addEventListener('submit', addExpense);
   $('#e-suggest').addEventListener('click', (e) => {
@@ -834,6 +1051,12 @@ function init() {
   $('#e-date').value = dayKey();
   tickClock();
   setInterval(tickClock, 15000);
+
+  importSyncLink();
+  renderSyncPill(Sync.status());
+  if (Sync.enabled()) Sync.syncNow().then(rerenderCurrent);
+  // Hər 60 saniyədən bir: göndərilməyənləri göndər, başqa cihazların dəyişikliklərini yüklə
+  setInterval(() => { if (Sync.enabled()) Sync.syncNow().then(rerenderCurrent); }, 60000);
 
   // Brauzerdən yaddaşı silinməməsini xahiş et
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icon-192.png">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +24,9 @@
       <button class="tab" data-view="report" role="tab">📊 Hesabat</button>
       <button class="tab" data-view="expense" role="tab">💸 Xərclər</button>
     </nav>
+    <button class="sync-pill sync-off" id="sync-pill" aria-label="Sinxronizasiya">
+      <span class="sync-dot"></span><span id="sync-pill-text">Lokal</span>
+    </button>
     <div class="clock" id="clock"></div>
   </header>
 
@@ -208,10 +211,45 @@
     </div>
   </dialog>
 
+  <!-- ================= SİNXRON (bütün cihazlar) ================= -->
+  <dialog id="dlg-sync" class="dlg">
+    <div class="dlg-head">
+      <h2>☁️ Bütün cihazlarda görmək</h2>
+      <button class="icon-btn" id="s-close" aria-label="Bağla">✕</button>
+    </div>
+    <p class="muted dlg-text">
+      Sifarişlər və xərclər sizin Google Sheets cədvəlinizə göndərilir. Eyni URL və parol yazılan bütün
+      cihazlar (kassa planşeti, sahibin telefonu) eyni hesabatı görür. İnternet olmasa, sonra göndərilir.
+    </p>
+    <div class="sync-status" id="s-status"></div>
+
+    <label class="opt-label" for="s-url">Google Apps Script URL</label>
+    <input class="field" id="s-url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+    <label class="opt-label" for="s-key">Parol</label>
+    <input class="field" id="s-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code.gs-də yazdığınız parol">
+    <label class="opt-label" for="s-name">Bu cihazın adı <span class="opt-hint">(istəyə görə)</span></label>
+    <input class="field" id="s-name" type="text" autocomplete="off" maxlength="30" placeholder="məs. Kassa planşeti">
+
+    <div class="sync-actions">
+      <button class="btn btn-primary" id="s-save">Yadda saxla və qoş</button>
+      <button class="btn btn-ghost" id="s-now">↻ İndi yenilə</button>
+    </div>
+    <button class="btn btn-ghost btn-block" id="s-link">📲 Başqa cihazı qoşmaq üçün link</button>
+    <div class="link-box hidden" id="s-link-box">
+      <p class="muted">Bu linki sahibin telefonuna göndərin (məs. WhatsApp ilə) və orada açın — cihaz avtomatik qoşulacaq. Linkdə parol var, başqasına göndərməyin.</p>
+      <div class="link-row">
+        <input class="field" id="s-link-input" readonly>
+        <button class="btn btn-primary" id="s-copy">Kopyala</button>
+      </div>
+    </div>
+    <button class="link link-red s-off" id="s-off">Sinxronu söndür</button>
+  </dialog>
+
   <div class="toast" id="toast"></div>
 
-  <script src="js/menu.js?v=8"></script>
-  <script src="js/xlsx.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/menu.js?v=9"></script>
+  <script src="js/xlsx.js?v=9"></script>
+  <script src="js/sync.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

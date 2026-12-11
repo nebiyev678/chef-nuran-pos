@@ -355,6 +355,35 @@ select.field { width: auto; padding-right: 8px; }
 .icon-btn-sm { width: 32px; height: 32px; font-size: 13px; color: var(--muted); display: grid; place-items: center; }
 .icon-btn-sm:active { background: #fde2e2; color: var(--red); }
 
+/* ---------------- Sync ---------------- */
+.sync-pill {
+  display: flex; align-items: center; gap: 7px;
+  padding: 8px 12px; border-radius: 999px;
+  background: var(--navy-2); color: #cfd5ee; font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.sync-dot { width: 9px; height: 9px; border-radius: 50%; background: #8a93b5; flex-shrink: 0; }
+.sync-ok .sync-dot { background: #3ddc84; box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.25); }
+.sync-busy .sync-dot { background: var(--yellow); animation: pulse 1s ease-in-out infinite; }
+.sync-err .sync-dot { background: #ff6b6b; }
+.sync-err { color: #ffd0d0; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dlg-head h2 { margin: 0; }
+.dlg-text { font-size: 14px; line-height: 1.45; margin: 8px 0 12px; }
+#dlg-sync .opt-label { margin-top: 12px; }
+#dlg-sync .field { font-size: 15px; }
+.sync-status { padding: 10px 12px; border-radius: 12px; background: var(--grey-bg); font-size: 14px; font-weight: 600; }
+.sync-status-ok { background: #e8f6ed; color: var(--green-dark); }
+.sync-status-busy { background: var(--yellow-soft); }
+.sync-status-err { background: #fde2e2; color: var(--red); }
+.sync-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin: 16px 0 10px; }
+.link-box { margin-top: 10px; font-size: 13px; }
+.link-box p { margin: 0 0 8px; line-height: 1.4; }
+.link-row { display: flex; gap: 8px; }
+.link-row .field { min-width: 0; font-size: 13px; }
+.s-off { display: block; margin: 14px auto 0; }
+
 /* ---------------- Toast ---------------- */
 .toast {
   position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 20px);
@@ -410,11 +439,15 @@ select.field { width: auto; padding-right: 8px; }
 
 @media (max-width: 520px) {
   .brand-name { display: none; }
+  #sync-pill-text { display: none; }
+  .sync-pill { padding: 10px; }
   .tabs { margin-left: auto; }
 }
 
 @media (max-width: 420px) {
-  .topbar { gap: 8px; padding: 0 10px; }
+  .topbar { gap: 6px; padding: 0 8px; }
+  .brand { display: none; }
+  .tabs { margin-left: 0; }
   .brand-name { font-size: 15px; }
   .brand-logo { width: 32px; height: 32px; }
   .tab { padding: 8px 10px; font-size: 14px; }

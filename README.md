@@ -42,14 +42,42 @@ miqdar (istəyə görə, məs. 5 kq), ödənilən məbləğ və tarix. Miqdar ya
 (məs. 1 kq = 12.00 AZN) avtomatik hesablanır. Səhv yazılanı ✕ ilə silmək olar.
 **Hesabat** bölməsi seçilmiş dövr üçün **Xərclər** və **Qalan = Dövriyyə − Xərclər** göstərir.
 
-## Vacib: məlumatlar harada saxlanılır?
+## Bütün cihazlarda görmək (Google Sheets sinxronu)
 
-Sifarişlər **bu cihazın brauzerində** saxlanılır (internet və server lazım deyil).
-Ona görə:
+Sinxron qoşulmayıbsa, sifarişlər **yalnız həmin cihazın brauzerində** saxlanılır.
+Sahibin öz telefonunda da sifarişləri görmək üçün hamısı sizin **Google Sheets** cədvəlinizə göndərilir.
+İnternet kəsilsə, kassa işləməyə davam edir — qeydlər sonra avtomatik göndərilir.
 
-- Hər gün sonunda **Excel faylını yükləyin** — bu həm hesabat, həm də ehtiyat nüsxədir.
-- Brauzerin "tarixçəni / sayt məlumatlarını təmizlə" funksiyasını **istifadə etməyin** — sifarişlər silinər.
-- Həmişə **eyni cihaz və eyni brauzerdən** istifadə edin.
+**Bir dəfəlik quraşdırma (≈5 dəqiqə, kompüterdən rahatdır):**
+
+1. [sheets.new](https://sheets.new) açın — yeni boş cədvəl yaranır. Adını qoyun, məs. *Chef Nuran — Satışlar*.
+2. Menyu: **Genişləndirmələr (Extensions) → Apps Script**.
+3. Oradakı kodu silin və [`google-apps-script/Code.gs`](google-apps-script/Code.gs) faylının hamısını yapışdırın.
+4. Kodda `SECRET = 'BURAYA-OZ-PAROLUNUZU-YAZIN'` sətrində öz parolunuzu yazın (məs. `nuran-2026-gizli`). 💾 Yadda saxlayın.
+5. **Yerləşdir (Deploy) → Yeni yerləşdirmə (New deployment)** → ⚙️ növ: **Veb tətbiq (Web app)**
+   - İcra edən (Execute as): **Mən (Me)**
+   - Kimin girişi var (Who has access): **Hər kəs (Anyone)**
+   → **Yerləşdir** → Google icazə istəyəcək: hesabınızı seçin → *Advanced / Qabaqcıl* → *Go to … (unsafe)* → **Allow**.
+6. **Veb tətbiq URL**-ni kopyalayın (`https://script.google.com/macros/s/…/exec`).
+7. **Kassa planşetində** tətbiqi açın → yuxarıda **● Lokal** düyməsi → URL-i və parolu yazın,
+   cihazın adını yazın (məs. *Kassa*) → **Yadda saxla və qoş**. Bu cihazdakı köhnə sifarişlər də göndərilir.
+8. Orada **📲 Başqa cihazı qoşmaq üçün link** → linki **öz telefonunuza** göndərin (WhatsApp) → telefonda açın.
+   Telefon avtomatik qoşulur. **Hesabat** bölməsində bütün cihazların sifarişləri görünür.
+
+Yuxarıdakı nöqtə: 🟢 **Sinxron** — hər şey göndərilib · 🟡 **N gözləyir** — göndərilir / internet gözlənilir ·
+🔴 **Xəta** — düyməyə basıb səbəbinə baxın.
+
+Google cədvəlində **Sifarişlər** və **Xərclər** vərəqləri avtomatik yaranır — onları Google Sheets
+tətbiqində də istənilən vaxt aça bilərsiniz. Linkdə parol var — onu kənar adamlara göndərməyin.
+
+> Code.gs-i sonradan dəyişsəniz: **Yerləşdir → Yerləşdirmələri idarə et → ✏️ → Versiya: Yeni versiya → Yerləşdir**
+> (URL eyni qalır).
+
+## Vacib: məlumatların təhlükəsizliyi
+
+- Sinxron qoşulubsa, məlumatlar Google cədvəlinizdə də saxlanılır — cihaz itsə belə itmir.
+- Sinxron qoşulmayıbsa, hər gün sonunda **Excel faylını yükləyin** (ehtiyat nüsxə) və brauzerin
+  "sayt məlumatlarını təmizlə" funksiyasını istifadə etməyin.
 
 ## Menyunu və qiymətləri dəyişmək
 
@@ -58,8 +86,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Köhnə sifarişlər öz
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v8` → `chefnuran-v9`)
-- `index.html` → bütün `?v=8` → `?v=9`
+- `sw.js` → `VERSION` (məs. `chefnuran-v9` → `chefnuran-v10`)
+- `index.html` → bütün `?v=9` → `?v=10`
 
 ## Necə açmaq olar
 
@@ -77,6 +105,6 @@ Tətbiq sadə HTML/CSS/JavaScript-dir — quraşdırma tələb etmir.
 
 A single-device point-of-sale web app for the Chef Nuran restaurant (UI in Azerbaijani).
 Waiters tap dishes → confirm → checkout (cash with change calculation, card, or Wolt / Bolt Food platform).
-Orders are stored in the browser's `localStorage`. The report tab shows turnover by date range and exports a
+Orders are stored in the browser's `localStorage` and, optionally, synced across devices through a Google Sheet (Apps Script web app in `google-apps-script/Code.gs`, client in `js/sync.js`: offline outbox + incremental pull). The report tab shows turnover by date range and exports a
 3-sheet `.xlsx` file (summary, orders, line items) with a built-in, dependency-free XLSX writer (`js/xlsx.js`).
 Works offline as an installable PWA when served over HTTPS. Menu and prices live in `js/menu.js`.
