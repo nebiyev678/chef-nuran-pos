@@ -767,7 +767,15 @@ Sync.onPull = (orders, expenses) => {
 };
 
 // Sinxronu ilk dəfə qoşanda bu cihazdakı köhnə qeydlər də göndərilsin
+const SEED_KEY = 'chefnuran.sync.seeded';
+function seedOnce() {
+  const c = Sync.cfg();
+  if (!c || localStorage.getItem(SEED_KEY) === c.url) return;
+  queueAllLocal();
+}
 function queueAllLocal() {
+  const c = Sync.cfg();
+  if (c) localStorage.setItem(SEED_KEY, c.url);
   const stamp = (r) => ({
     ...r,
     updatedAt: r.updatedAt || r.ts || new Date().toISOString(),
@@ -844,7 +852,7 @@ async function copyCode() {
 
 function openSyncDialog() {
   prefetchCode();
-  const c = Sync.cfg() || {};
+  const c = Sync.cfg() || Sync.defaults();
   $('#s-setup').open = !Sync.enabled();
   $('#s-sheet').classList.toggle('hidden', !c.sheetUrl);
   if (c.sheetUrl) $('#s-sheet').href = c.sheetUrl;
@@ -882,6 +890,7 @@ async function saveSync() {
   const prev = Sync.cfg();
   const serverChanged = !prev || prev.url !== url || prev.key !== key;
   Sync.setCfg({ url, key, name, sheetUrl: (ping && ping.sheetUrl) || (prev && prev.sheetUrl) || '' });
+  localStorage.setItem(SEED_KEY, url);
   if (serverChanged) queueAllLocal();
   if (ping && ping.sheetUrl) { $('#s-sheet').href = ping.sheetUrl; $('#s-sheet').classList.remove('hidden'); }
   $('#s-setup').open = false;
@@ -1089,6 +1098,7 @@ function init() {
   setInterval(tickClock, 15000);
 
   importSyncLink();
+  seedOnce(); // standart serverə ilk dəfə qoşulanda bu cihazdakı köhnə qeydlər də göndərilsin
   renderSyncPill(Sync.status());
   if (Sync.enabled()) Sync.syncNow().then(rerenderCurrent);
   // Hər 60 saniyədən bir: göndərilməyənləri göndər, başqa cihazların dəyişikliklərini yüklə

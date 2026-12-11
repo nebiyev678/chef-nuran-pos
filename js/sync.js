@@ -10,12 +10,19 @@
  *   Sync.onPull(orders, expenses) — serverdən gələnləri yerli yaddaşa birləşdirmək.
  * ============================================================ */
 window.Sync = (() => {
+  // Standart server: linki açan hər cihaz avtomatik bu Google cədvəlinə qoşulur.
+  // Dəyişmək üçün: url və key-i yeniləyin (key = Google skriptdə təyin olunmuş parol).
+  const DEFAULT = {
+    url: 'https://script.google.com/macros/s/AKfycbxUk4V4kbBG9shUctKKh9R2I9a_zVTeURzKboH69pkitaNMFzkYDJchhv4U-hiXJSnd/exec',
+    key: '1234',
+  };
   const K = {
     cfg: 'chefnuran.sync.cfg',
     out: 'chefnuran.sync.outbox',
     since: 'chefnuran.sync.since',
     last: 'chefnuran.sync.last',
     dev: 'chefnuran.device',
+    off: 'chefnuran.sync.off',
   };
   const listeners = [];
   let busy = null;
@@ -40,7 +47,9 @@ window.Sync = (() => {
     }
     return d;
   }
-  const cfg = () => read(K.cfg, null);
+  // Əl ilə yazılmış ayar > standart server (söndürülməyibsə)
+  const cfg = () => read(K.cfg, null) || (DEFAULT.url && !localStorage.getItem(K.off) ? { ...DEFAULT } : null);
+  const isDefault = () => !read(K.cfg, null) && !!cfg();
   const enabled = () => {
     const c = cfg();
     return !!(c && c.url && c.key);
@@ -48,10 +57,13 @@ window.Sync = (() => {
   const deviceName = () => (cfg() && cfg().name) || deviceId();
 
   function setCfg(c) {
-    if (c) write(K.cfg, c);
-    else {
+    if (c) {
+      write(K.cfg, c);
+      localStorage.removeItem(K.off);
+    } else {
       localStorage.removeItem(K.cfg);
       localStorage.removeItem(K.out);
+      localStorage.setItem(K.off, '1'); // standart server da işləməsin
     }
     localStorage.removeItem(K.since); // yeni server → hamısını yenidən yüklə
     lastError = '';
@@ -194,7 +206,7 @@ window.Sync = (() => {
   }
 
   return {
-    deviceId, deviceName, cfg, setCfg, enabled, queue, queueMany, syncNow, test, status, on,
+    deviceId, deviceName, cfg, setCfg, enabled, isDefault, defaults: () => ({ ...DEFAULT }), queue, queueMany, syncNow, test, status, on,
     linkFor, parseLink, rowFor: null, onPull: null,
   };
 })();
