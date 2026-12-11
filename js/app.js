@@ -854,8 +854,18 @@ function openSyncDialog() {
   prefetchCode();
   const c = Sync.cfg() || Sync.defaults();
   $('#s-setup').open = !Sync.enabled();
-  $('#s-sheet').classList.toggle('hidden', !c.sheetUrl);
-  if (c.sheetUrl) $('#s-sheet').href = c.sheetUrl;
+  const sheetUrl = c.sheetUrl || localStorage.getItem('chefnuran.sync.sheetUrl');
+  $('#s-sheet').classList.toggle('hidden', !sheetUrl);
+  if (sheetUrl) $('#s-sheet').href = sheetUrl;
+  // Standart serverdə cədvəlin ünvanı hələ bilinmirsə — serverdən soruş
+  if (!sheetUrl && Sync.enabled()) {
+    Sync.test(Sync.cfg()).then((j) => {
+      if (!j.sheetUrl) return;
+      localStorage.setItem('chefnuran.sync.sheetUrl', j.sheetUrl);
+      $('#s-sheet').href = j.sheetUrl;
+      $('#s-sheet').classList.remove('hidden');
+    }).catch(() => {});
+  }
   $('#s-url').value = c.url || '';
   $('#s-key').value = c.key || '';
   $('#s-name').value = c.name || '';
