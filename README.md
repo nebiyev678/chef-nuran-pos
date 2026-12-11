@@ -14,7 +14,9 @@ Ofisiant menyudan yeməkləri seçir → **Təsdiqlə** → **Ödəniş** → si
    - **Kombo içkisi:** komboya toxunanda içki seçimi açılır (Cola / Fanta / Ayran və s.).
      Bir içkili kombo seçimə toxunan kimi səbətə düşür; 2–3 içkili kombolarda hər içkini seçib
      **Səbətə əlavə et** basın. Hesabatda kombolarda verilən içkilər ayrıca sayılır.
-     İçki siyahısını `js/menu.js`-də kombonun `drinks.options` sahəsindən dəyişmək olar.
+     Qiymət içkidən asılıdır: **Dönər + Mərci** Ayran ilə 5.50, Cola/Fanta ilə 6.00;
+     **Məktəbli** 2 Ayran ilə 7.90, 2 Cola/Fanta ilə 8.50 (1 Cola + 1 Ayran = 8.20).
+     İçki siyahısını və əlavə qiymətləri `js/menu.js`-də kombonun `drinks` sahəsindən dəyişmək olar.
 2. **Sifariş növünü** seçin: Zalda · Paket · Wolt · Bolt Food · Personal (işçinin özü üçün aldığı).
 3. **Ödəniş üsulunu** seçin: Nağd · Kart. (Wolt / Bolt Food sifarişlərində avtomatik "Platforma" olur.)
 4. **Təsdiqlə ➜** — sifarişin xülasəsi göstərilir, yoxlayın.
@@ -90,8 +92,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Kombolardakı içki seç
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v13` → `chefnuran-v14`)
-- `index.html` → bütün `?v=13` → `?v=14`
+- `sw.js` → `VERSION` (məs. `chefnuran-v14` → `chefnuran-v15`)
+- `index.html` → bütün `?v=14` → `?v=15`
 
 ## Necə açmaq olar
 

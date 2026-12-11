@@ -18,12 +18,15 @@ window.MENU = [
   // Kombolar — "contents" kartda tərkib kimi göstərilir.
   // "drinks": içki seçimi — kombo əlavə ediləndə ofisiant hansı içkini verdiyini seçir
   // (count = neçə içki, options = içkilər bölməsindəki id-lər; siyahını buradan dəyişin).
+  // extra = həmin içki seçiləndə HƏR içki üçün əlavə qiymət (qəpiklə), məs. 'cola-03': 50 → +0.50 AZN.
   { id: 'kombo-doner-merci', cat: 'combo', name: 'Kombo: Dönər + Mərci + İçki', price: 550,  img: 'img/kombo-doner-merci.jpg',
     contents: ['Toyuq dönər çörəkdə', 'Mərci şorbası'],
-    drinks: { count: 1, options: ['cola-03', 'fanta-03', 'ayran'] } },
+    // Ayran ilə 5.50, Cola / Fanta ilə 6.00
+    drinks: { count: 1, options: ['cola-03', 'fanta-03', 'ayran'], extra: { 'cola-03': 50, 'fanta-03': 50 } } },
   { id: 'kombo-mektebli',    cat: 'combo', name: 'Məktəbli kombosu',            price: 790,  img: 'img/kombo-mektebli.jpg',
     contents: ['2 × Toyuq dönər çörəkdə', '1 × Kartof fri'],
-    drinks: { count: 2, options: ['cola-03', 'fanta-03', 'ayran'] } },
+    // Ayran ilə 7.90, Cola / Fanta ilə 8.50 (hər Cola/Fanta +0.30; 1 Cola + 1 Ayran = 8.20)
+    drinks: { count: 2, options: ['cola-03', 'fanta-03', 'ayran'], extra: { 'cola-03': 30, 'fanta-03': 30 } } },
   { id: 'kombo-basdirma-3',  cat: 'combo', name: 'Kombo: 3 Basdırma + 1 L içki', price: 990,  img: 'img/kombo-basdirma-3.jpg',
     contents: ['3 × Basdırma toyuq dönər'],
     drinks: { count: 1, options: ['cola-1', 'fanta-1'] } },
