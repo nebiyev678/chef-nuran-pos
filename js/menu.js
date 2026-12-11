@@ -15,15 +15,21 @@ window.MENU_CATEGORIES = [
 ];
 
 window.MENU = [
-  // Kombolar — "contents" kartda tərkib kimi göstərilir
-  { id: 'kombo-doner-merci', cat: 'combo', name: 'Kombo: Dönər + Mərci + Ayran', price: 550,  img: 'img/kombo-doner-merci.jpg',
-    contents: ['Toyuq dönər çörəkdə', 'Mərci şorbası', 'Ayran'] },
-  { id: 'kombo-mektebli',    cat: 'combo', name: 'Məktəbli kombosu',             price: 790,  img: 'img/kombo-mektebli.jpg',
-    contents: ['2 × Toyuq dönər çörəkdə', '2 × Ayran', '1 × Kartof fri'] },
-  { id: 'kombo-basdirma-3',  cat: 'combo', name: 'Kombo: 3 Basdırma + Cola 1 L', price: 990,  img: 'img/kombo-basdirma-3.jpg',
-    contents: ['3 × Basdırma toyuq dönər', '1 × Coca-Cola 1 L'] },
-  { id: 'kombo-lavas-3',     cat: 'combo', name: 'Kombo: 3 Lavaş + 3 Cola + Fri', price: 1090, img: 'img/kombo-lavas-3.jpg',
-    contents: ['3 × Toyuq dönər lavaşda', '3 × Coca-Cola 0.3 L', '1 × Kartof fri'] },
+  // Kombolar — "contents" kartda tərkib kimi göstərilir.
+  // "drinks": içki seçimi — kombo əlavə ediləndə ofisiant hansı içkini verdiyini seçir
+  // (count = neçə içki, options = içkilər bölməsindəki id-lər; siyahını buradan dəyişin).
+  { id: 'kombo-doner-merci', cat: 'combo', name: 'Kombo: Dönər + Mərci + İçki', price: 550,  img: 'img/kombo-doner-merci.jpg',
+    contents: ['Toyuq dönər çörəkdə', 'Mərci şorbası'],
+    drinks: { count: 1, options: ['cola-03', 'fanta-03', 'ayran'] } },
+  { id: 'kombo-mektebli',    cat: 'combo', name: 'Məktəbli kombosu',            price: 790,  img: 'img/kombo-mektebli.jpg',
+    contents: ['2 × Toyuq dönər çörəkdə', '1 × Kartof fri'],
+    drinks: { count: 2, options: ['cola-03', 'fanta-03', 'ayran'] } },
+  { id: 'kombo-basdirma-3',  cat: 'combo', name: 'Kombo: 3 Basdırma + 1 L içki', price: 990,  img: 'img/kombo-basdirma-3.jpg',
+    contents: ['3 × Basdırma toyuq dönər'],
+    drinks: { count: 1, options: ['cola-1', 'fanta-1'] } },
+  { id: 'kombo-lavas-3',     cat: 'combo', name: 'Kombo: 3 Lavaş + 3 İçki + Fri', price: 1090, img: 'img/kombo-lavas-3.jpg',
+    contents: ['3 × Toyuq dönər lavaşda', '1 × Kartof fri'],
+    drinks: { count: 3, options: ['cola-03', 'fanta-03', 'ayran'] } },
 
   // Dönər & Şaurma
   { id: 'basdirma-toyuq',    cat: 'doner', name: 'Basdırma toyuq',        price: 300, img: 'img/basdirma-toyuq.jpg', badge: 'Ən çox sifariş edilən' },

@@ -129,6 +129,11 @@ input { font: inherit; }
 }
 .dish-contents span::before { content: '• '; color: var(--yellow); font-weight: 900; }
 .dish-combo .dish-price { font-size: 18px; }
+.dish-drinks {
+  align-self: flex-start; margin-top: 2px;
+  font-size: 11.5px; font-weight: 700; color: var(--navy);
+  background: #fff6d6; border-radius: 999px; padding: 2px 8px;
+}
 
 /* Əlavə et / − say + (yeməyin altında) */
 .dish-stepper { padding: 0 10px 10px; }
@@ -180,6 +185,7 @@ input { font: inherit; }
   padding: 10px 0; border-bottom: 1px dashed var(--grey-line);
 }
 .line-name { font-weight: 700; }
+.line-drinks { font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 1px; }
 .line-price { font-size: 13px; }
 .line-sum { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
 .qty {
@@ -468,3 +474,29 @@ a.btn-ghost { color: var(--navy); }
   .dish-price { font-size: 16px; }
   .kpi-val { font-size: 26px; }
 }
+
+/* ---------------- Kombo: içki seçimi ---------------- */
+.dlg-drink h2 { font-size: 19px; }
+.drink-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.drink-opt { position: relative; }
+.drink-main {
+  width: 100%; min-height: 96px; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: #fff; border: 2px solid var(--grey-line); color: var(--text);
+  font-weight: 800; font-size: 15px; transition: border-color .15s, background .15s, transform .08s;
+}
+.drink-main:active:not(:disabled) { transform: scale(0.97); }
+.drink-main:disabled { opacity: .45; }
+.drink-ic { font-size: 30px; line-height: 1; }
+.drink-opt.sel .drink-main { border-color: var(--navy); background: #fff6d6; opacity: 1; }
+.drink-n {
+  position: absolute; top: 8px; right: 8px; min-width: 26px; height: 26px; padding: 0 7px;
+  border-radius: 999px; background: var(--navy); color: #fff; font-size: 14px;
+  display: grid; place-items: center; font-variant-numeric: tabular-nums;
+}
+.drink-dec {
+  position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--grey-bg); color: var(--navy); display: grid; place-items: center;
+}
+.drink-dec svg { width: 14px; height: 14px; }
+#dk-actions.single { grid-template-columns: 1fr; }

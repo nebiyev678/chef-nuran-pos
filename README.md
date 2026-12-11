@@ -11,6 +11,10 @@ Ofisiant menyudan yeməkləri seçir → **Təsdiqlə** → **Ödəniş** → si
    - **Hədiyyə (pulsuz) vermək:** məhsulu adi qaydada əlavə edin, sonra səbətdə həmin sətirdə
      **🎁 Hədiyyə et** düyməsinə toxunun — 1 ədəd 0.00 AZN-lik hədiyyə sətrinə keçir.
      Hədiyyələr dövriyyəyə düşmür, amma Hesabatda və Excel-də sayı və dəyəri ilə ayrıca göstərilir.
+   - **Kombo içkisi:** komboya toxunanda içki seçimi açılır (Cola / Fanta / Ayran və s.).
+     Bir içkili kombo seçimə toxunan kimi səbətə düşür; 2–3 içkili kombolarda hər içkini seçib
+     **Səbətə əlavə et** basın. Hesabatda kombolarda verilən içkilər ayrıca sayılır.
+     İçki siyahısını `js/menu.js`-də kombonun `drinks.options` sahəsindən dəyişmək olar.
 2. **Sifariş növünü** seçin: Zalda · Paket · Wolt · Bolt Food · Personal (işçinin özü üçün aldığı).
 3. **Ödəniş üsulunu** seçin: Nağd · Kart. (Wolt / Bolt Food sifarişlərində avtomatik "Platforma" olur.)
 4. **Təsdiqlə ➜** — sifarişin xülasəsi göstərilir, yoxlayın.
@@ -82,12 +86,12 @@ tətbiqində də istənilən vaxt aça bilərsiniz. Linkdə parol var — onu k�
 ## Menyunu və qiymətləri dəyişmək
 
 `js/menu.js` faylını açın. Qiymətlər qəpiklə yazılır: `price: 250` = **2.50 AZN**.
-Yeni məhsul üçün eyni formatda sətir əlavə edin. Köhnə sifarişlər öz qiymətini saxlayır.
+Yeni məhsul üçün eyni formatda sətir əlavə edin. Kombolardakı içki seçimləri `drinks: { count, options }` sahəsindədir (məs. Ayran bitəndə `'ayran'`-ı siyahıdan silin). Köhnə sifarişlər öz qiymətini saxlayır.
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v12` → `chefnuran-v13`)
-- `index.html` → bütün `?v=12` → `?v=13`
+- `sw.js` → `VERSION` (məs. `chefnuran-v13` → `chefnuran-v14`)
+- `index.html` → bütün `?v=13` → `?v=14`
 
 ## Necə açmaq olar
 

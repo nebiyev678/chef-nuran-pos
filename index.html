@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icon-192.png">
-  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
   <header class="topbar">
@@ -211,6 +211,20 @@
     </div>
   </dialog>
 
+  <!-- ================= KOMBO: İÇKİ SEÇİMİ ================= -->
+  <dialog id="dlg-drink" class="dlg dlg-drink">
+    <div class="dlg-head">
+      <h2 id="dk-title"></h2>
+      <button class="icon-btn" data-dk="close" aria-label="Bağla">✕</button>
+    </div>
+    <p class="muted dlg-text" id="dk-sub"></p>
+    <div class="drink-opts" id="dk-opts"></div>
+    <div class="dlg-actions" id="dk-actions">
+      <button class="btn btn-ghost" data-dk="close">Ləğv et</button>
+      <button class="btn btn-primary" data-dk="ok" id="dk-ok">Səbətə əlavə et</button>
+    </div>
+  </dialog>
+
   <!-- ================= SİNXRON (bütün cihazlar) ================= -->
   <dialog id="dlg-sync" class="dlg">
     <div class="dlg-head">
@@ -268,9 +282,9 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/menu.js?v=12"></script>
-  <script src="js/xlsx.js?v=12"></script>
-  <script src="js/sync.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/menu.js?v=13"></script>
+  <script src="js/xlsx.js?v=13"></script>
+  <script src="js/sync.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
 </body>
 </html>

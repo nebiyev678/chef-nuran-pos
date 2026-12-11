@@ -103,32 +103,63 @@ function nextOrderNo(orders = loadOrders()) {
 }
 
 /* ---------------- Helpers ---------------- */
-// Hədiyyə (pulsuz) məhsullar səbətdə "<id>#gift" açarı ilə saxlanılır
+// Hədiyyə (pulsuz) məhsullar səbətdə "<açar>#gift" açarı ilə saxlanılır.
+// Kombo içki seçimi açarda saxlanılır: "<kombo-id>~cola-03:1,fanta-03:1".
 const GIFT = '#gift';
+const DRINK_SEP = '~';
+const shortDrink = (id) => ((MENU_BY_ID[id] || {}).name || id).replace('Coca-Cola', 'Cola');
+function parseKey(key) {
+  const gift = key.endsWith(GIFT);
+  const base = gift ? key.slice(0, -GIFT.length) : key;
+  const [id, variant = ''] = base.split(DRINK_SEP);
+  const drinks = variant
+    ? variant.split(',').map((p) => {
+        const [did, n] = p.split(':');
+        return { id: did, name: shortDrink(did), qty: +n || 1 };
+      })
+    : [];
+  return { gift, base, id, drinks };
+}
+const drinksText = (drinks) => drinks.map((d) => (d.qty > 1 ? `${d.qty} × ${d.name}` : d.name)).join(', ');
+const comboKey = (id, picks) =>
+  id + DRINK_SEP + Object.entries(picks).filter(([, n]) => n > 0).map(([d, n]) => `${d}:${n}`).join(',');
+
 function cartLines() {
   const lines = [...state.cart.entries()]
     .filter(([, q]) => q > 0)
     .map(([key, qty]) => {
-      const gift = key.endsWith(GIFT);
-      const id = gift ? key.slice(0, -GIFT.length) : key;
+      const { gift, id, drinks } = parseKey(key);
       const m = MENU_BY_ID[id];
       const price = gift ? 0 : m.price;
-      return { key, id, gift, name: m.name, price, listPrice: m.price, qty, sum: price * qty };
+      const name = drinks.length ? `${m.name} (${drinksText(drinks)})` : m.name;
+      return { key, id, gift, name, baseName: m.name, drinks, price, listPrice: m.price, qty, sum: price * qty };
     });
   // Hədiyyə sətri öz məhsulunun altında görünsün
   const order = [];
   for (const l of lines) if (!order.includes(l.id)) order.push(l.id);
   return lines.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id) || a.gift - b.gift);
 }
-function makeGift(id) {
-  const paid = state.cart.get(id) || 0;
+// Menyu kartı üçün: bu məhsulun (bütün içki variantları ilə) səbətdəki sayı
+function cardQty(id) {
+  let qty = 0, gift = 0, lastKey = null;
+  for (const [key, q] of state.cart) {
+    const k = parseKey(key);
+    if (k.id !== id) continue;
+    if (k.gift) gift += q;
+    else { qty += q; lastKey = key; }
+  }
+  return { qty, gift, lastKey };
+}
+function makeGift(key) {
+  const paid = state.cart.get(key) || 0;
   if (paid <= 0) return;
-  if (paid === 1) state.cart.delete(id);
-  else state.cart.set(id, paid - 1);
-  state.cart.set(id + GIFT, (state.cart.get(id + GIFT) || 0) + 1);
+  if (paid === 1) state.cart.delete(key);
+  else state.cart.set(key, paid - 1);
+  state.cart.set(key + GIFT, (state.cart.get(key + GIFT) || 0) + 1);
   renderMenu();
   renderCart();
-  toast(`🎁 ${MENU_BY_ID[id].name} hədiyyə edildi`);
+  const l = cartLines().find((x) => x.key === key + GIFT);
+  toast(`🎁 ${l ? l.name : ''} hədiyyə edildi`);
 }
 const cartTotal = () => cartLines().reduce((s, l) => s + l.sum, 0);
 const cartCount = () => cartLines().reduce((s, l) => s + l.qty, 0);
@@ -155,8 +186,7 @@ function renderMenu() {
   const items = window.MENU.filter((m) => state.cat === 'all' || m.cat === state.cat);
   $('#menu-grid').innerHTML = items
     .map((m) => {
-      const qty = state.cart.get(m.id) || 0;
-      const giftQty = state.cart.get(m.id + GIFT) || 0;
+      const { qty, gift: giftQty } = cardQty(m.id);
       const pic = m.img
         ? `<img src="${m.img}" alt="" loading="lazy">`
         : `<span class="emoji">${m.icon || '🍴'}</span>`;
@@ -168,6 +198,7 @@ function renderMenu() {
           <span class="dish-name">${esc(m.name)}</span>
           ${m.note ? `<span class="dish-note">${esc(m.note)}</span>` : ''}
           ${m.contents ? `<span class="dish-contents">${m.contents.map((c) => `<span>${esc(c)}</span>`).join('')}</span>` : ''}
+          ${m.drinks ? `<span class="dish-drinks">🥤 ${m.drinks.count > 1 ? `${m.drinks.count} × ` : ''}içki seçimi: ${m.drinks.options.map((d) => esc(shortDrink(d))).join(' / ')}</span>` : ''}
           <span class="dish-price">${fmt(m.price)} <small>AZN</small></span>
           ${giftQty ? `<span class="dish-gift">🎁 ${giftQty} hədiyyə</span>` : ''}
         </button>
@@ -183,6 +214,80 @@ function renderMenu() {
       </div>`;
     })
     .join('');
+}
+
+/* ============================================================
+ * KOMBO İÇKİ SEÇİMİ
+ * ============================================================ */
+let drinkPick = null; // { id, picks: { drinkId: n } }
+
+function openDrinkPicker(id) {
+  const m = MENU_BY_ID[id];
+  drinkPick = { id, picks: {} };
+  $('#dk-title').textContent = m.name;
+  renderDrinkPicker();
+  const d = $('#dlg-drink');
+  if (!d.open) d.showModal();
+}
+
+function renderDrinkPicker() {
+  const { id, picks } = drinkPick;
+  const { count, options } = MENU_BY_ID[id].drinks;
+  const chosen = Object.values(picks).reduce((a, b) => a + b, 0);
+  const full = chosen >= count;
+  $('#dk-sub').textContent = count === 1
+    ? 'Hansı içki verilir? Seçin — kombo səbətə əlavə olunacaq.'
+    : `${count} içki seçin (eyni içkini bir neçə dəfə seçmək olar).`;
+  $('#dk-opts').innerHTML = options
+    .map((d) => {
+      const dm = MENU_BY_ID[d] || {};
+      const n = picks[d] || 0;
+      return `
+      <div class="drink-opt ${n ? 'sel' : ''}">
+        <button class="drink-main" data-dk-add="${d}" ${full && count > 1 ? 'disabled' : ''}>
+          <span class="drink-ic">${dm.icon || '🥤'}</span>
+          <span class="drink-nm">${esc(shortDrink(d))}</span>
+          ${n ? `<span class="drink-n">${n}</span>` : ''}
+        </button>
+        ${n && count > 1 ? `<button class="drink-dec" data-dk-dec="${d}" aria-label="Azalt">${ICON_MINUS}</button>` : ''}
+      </div>`;
+    })
+    .join('');
+  $('#dk-ok').classList.toggle('hidden', count === 1);
+  $('#dk-ok').disabled = !full;
+  $('#dk-ok').textContent = full ? 'Səbətə əlavə et ✓' : `Seçilib: ${chosen} / ${count}`;
+  $('#dk-actions').classList.toggle('single', count === 1);
+}
+
+function addComboToCart() {
+  const { id, picks } = drinkPick;
+  const key = comboKey(id, picks);
+  $('#dlg-drink').close();
+  changeQty(key, +1);
+  const card = $(`.dish[data-id="${id}"]`, $('#menu-grid'));
+  if (card) card.classList.add('bump');
+}
+
+function onDrinkClick(e) {
+  if (!drinkPick) return;
+  const add = e.target.closest('[data-dk-add]');
+  const dec = e.target.closest('[data-dk-dec]');
+  const act = e.target.closest('[data-dk]');
+  const { count } = MENU_BY_ID[drinkPick.id].drinks;
+  const picks = drinkPick.picks;
+  if (add && !add.disabled) {
+    const d = add.dataset.dkAdd;
+    picks[d] = (picks[d] || 0) + 1;
+    if (count === 1) return addComboToCart();
+    renderDrinkPicker();
+  } else if (dec) {
+    const d = dec.dataset.dkDec;
+    if (--picks[d] <= 0) delete picks[d];
+    renderDrinkPicker();
+  } else if (act) {
+    if (act.dataset.dk === 'ok') addComboToCart();
+    else $('#dlg-drink').close();
+  }
 }
 
 /* ============================================================
@@ -204,11 +309,12 @@ function renderCart() {
           (l) => `
       <div class="line ${l.gift ? 'line-gift' : ''}">
         <div class="line-info">
-          <div class="line-name">${l.gift ? '🎁 ' : ''}${esc(l.name)}</div>
+          <div class="line-name">${l.gift ? '🎁 ' : ''}${esc(l.baseName)}</div>
+          ${l.drinks.length ? `<div class="line-drinks">🥤 ${esc(drinksText(l.drinks))}</div>` : ''}
           ${l.gift
             ? `<div class="line-price"><span class="gift-tag">Hədiyyə</span> <s class="muted">${fmt(l.listPrice)}</s></div>`
             : `<div class="line-price muted">${fmt(l.price)} × ${l.qty}</div>
-               <button class="gift-btn" data-gift="${l.id}">🎁 Hədiyyə et</button>`}
+               <button class="gift-btn" data-gift="${l.key}">🎁 Hədiyyə et</button>`}
         </div>
         <div class="qty">
           <button class="qty-btn" data-dec="${l.key}" aria-label="Azalt">${ICON_MINUS}</button>
@@ -335,8 +441,11 @@ function finishOrder() {
     time: timeStr(now),
     type: state.type,
     pay: state.pay,
-    items: cartLines().map(({ id, name, price, qty, gift, listPrice }) =>
-      (gift ? { id, name, price: 0, qty, gift: true, listPrice } : { id, name, price, qty })),
+    items: cartLines().map(({ id, name, baseName, drinks, price, qty, gift, listPrice }) => ({
+      id, name, price: gift ? 0 : price, qty,
+      ...(gift ? { gift: true, listPrice } : {}),
+      ...(drinks.length ? { baseName, drinks: drinks.map(({ id: d, name: n, qty: q }) => ({ id: d, name: n, qty: q })) } : {}),
+    })),
     total,
     received,
     change,
@@ -374,7 +483,7 @@ function ordersInRange(from, to, includeCancelled = false) {
 }
 
 function summarize(orders) {
-  const byPay = {}, byType = {}, byItem = {};
+  const byPay = {}, byType = {}, byItem = {}, byDrink = {};
   let turnover = 0, items = 0, giftQty = 0, giftValue = 0;
   for (const o of orders) {
     turnover += o.total;
@@ -389,15 +498,22 @@ function summarize(orders) {
       } else {
         items += it.qty;
       }
+      // Kombolar içkidən asılı olmayaraq bir sətirdə; içkilər ayrıca sayılır
+      for (const d of it.drinks || []) {
+        (byDrink[d.id] ||= { name: d.name, qty: 0 }).qty += d.qty * it.qty;
+      }
       const k = it.id + (it.gift ? GIFT : '');
-      (byItem[k] ||= { name: it.name, gift: !!it.gift, qty: 0, sum: 0, value: 0 });
+      const mm = MENU_BY_ID[it.id];
+      const name = mm && mm.drinks ? mm.name : it.baseName || it.name; // kombo: içki seçimindən asılı olmayan ad
+      (byItem[k] ||= { name, gift: !!it.gift, qty: 0, sum: 0, value: 0 });
       byItem[k].value += (it.gift ? it.listPrice || 0 : it.price) * it.qty;
       byItem[k].qty += it.qty;
       byItem[k].sum += it.price * it.qty;
     }
   }
   const itemRows = Object.values(byItem).sort((a, b) => a.gift - b.gift || b.sum - a.sum || b.qty - a.qty);
-  return { turnover, count: orders.length, avg: orders.length ? Math.round(turnover / orders.length) : 0, items, giftQty, giftValue, byPay, byType, itemRows };
+  const drinkRows = Object.values(byDrink).sort((a, b) => b.qty - a.qty);
+  return { turnover, count: orders.length, avg: orders.length ? Math.round(turnover / orders.length) : 0, items, giftQty, giftValue, byPay, byType, itemRows, drinkRows };
 }
 
 function getRange() {
@@ -460,7 +576,11 @@ function renderReport() {
             s.itemRows.filter((r) => r.gift).map((r) => `<tr class="row-gift"><td>${esc(r.name)}</td><td class="num">${r.qty}</td><td class="num muted">${fmt(r.value)}</td></tr>`).join('') +
             `<tr class="total-row row-gift"><td>Hədiyyələr cəmi</td><td class="num">${s.giftQty}</td><td class="num muted">${fmt(s.giftValue)}</td></tr>`
           : '')
-      : '<tr><td colspan="3" class="muted">Bu dövrdə satış yoxdur</td></tr>');
+      : '<tr><td colspan="3" class="muted">Bu dövrdə satış yoxdur</td></tr>') +
+    (s.drinkRows.length
+      ? `<tr class="gift-head"><td colspan="3">🥤 Kombolarda verilən içkilər <span class="muted">(qiymət kombonun içindədir)</span></td></tr>` +
+        s.drinkRows.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${r.qty}</td><td class="num muted">—</td></tr>`).join('')
+      : '');
 
   const all = ordersInRange(from, to, true).reverse();
   $('#orders-list').innerHTML = all.length
@@ -565,6 +685,10 @@ function exportExcel() {
       ? [[], [H('Hədiyyə verilən'), H('Say'), H('Dəyəri (AZN)')],
          ...s.itemRows.filter((r) => r.gift).map((r) => [r.name, r.qty, money(r.value)]),
          [B('Cəm'), { v: s.giftQty, s: 'bold' }, bmoney(s.giftValue)]]
+      : []),
+    ...(s.drinkRows.length
+      ? [[], [H('Kombolarda verilən içki'), H('Say'), null],
+         ...s.drinkRows.map((r) => [r.name, r.qty, null])]
       : []),
     [],
     [H('Xərc (nə alınıb)'), H('Miqdar'), H('Məbləğ (AZN)')],
@@ -1002,12 +1126,22 @@ function bind() {
     const b = e.target.closest('[data-add], [data-inc], [data-dec]');
     if (!b) return;
     const id = b.dataset.add || b.dataset.inc || b.dataset.dec;
+    if (MENU_BY_ID[id].drinks) {
+      // Kombo: əlavə edəndə içki seçilir; "−" sonuncu əlavə olunanı azaldır
+      if (b.dataset.dec) {
+        const { lastKey } = cardQty(id);
+        if (lastKey) changeQty(lastKey, -1);
+      } else openDrinkPicker(id);
+      return;
+    }
     changeQty(id, b.dataset.dec ? -1 : +1);
     if (!b.dataset.dec) {
       const card = $(`.dish[data-id="${id}"]`, $('#menu-grid'));
       if (card) card.classList.add('bump');
     }
   });
+  $('#dlg-drink').addEventListener('click', onDrinkClick);
+  $('#dlg-drink').addEventListener('close', () => { drinkPick = null; });
   $('#cart-lines').addEventListener('click', (e) => {
     const inc = e.target.closest('[data-inc]');
     const dec = e.target.closest('[data-dec]');
