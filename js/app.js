@@ -814,8 +814,40 @@ function renderSyncStatus(st = Sync.status()) {
 
 const appBase = () => location.href.split('#')[0];
 
+let gasCode = '';
+function prefetchCode() {
+  if (gasCode) return;
+  fetch('google-apps-script/Code.gs', { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.text() : ''))
+    .then((t) => { gasCode = t; })
+    .catch(() => {});
+}
+
+async function copyCode() {
+  if (!gasCode) {
+    try { gasCode = await (await fetch('google-apps-script/Code.gs')).text(); } catch { /* aşağıda */ }
+  }
+  if (!gasCode) { toast('Kodu yükləmək olmadı — internetə baxın'); return; }
+  try {
+    await navigator.clipboard.writeText(gasCode);
+    toast('📋 Kod kopyalandı — indi Apps Script-i açın');
+  } catch {
+    // Kopyalama icazəsi yoxdursa: mətni göstər, əl ilə kopyalansın
+    const ta = $('#s-code-text');
+    ta.value = gasCode;
+    ta.classList.remove('hidden');
+    ta.focus();
+    ta.select();
+    toast('Mətni seçib kopyalayın');
+  }
+}
+
 function openSyncDialog() {
+  prefetchCode();
   const c = Sync.cfg() || {};
+  $('#s-setup').open = !Sync.enabled();
+  $('#s-sheet').classList.toggle('hidden', !c.sheetUrl);
+  if (c.sheetUrl) $('#s-sheet').href = c.sheetUrl;
   $('#s-url').value = c.url || '';
   $('#s-key').value = c.key || '';
   $('#s-name').value = c.name || '';
@@ -835,8 +867,9 @@ async function saveSync() {
   const btn = $('#s-save');
   btn.disabled = true;
   btn.textContent = 'Yoxlanılır…';
+  let ping;
   try {
-    await Sync.test({ url, key });
+    ping = await Sync.test({ url, key });
   } catch (e) {
     const el = $('#s-status');
     el.className = 'sync-status sync-status-err';
@@ -848,8 +881,10 @@ async function saveSync() {
   }
   const prev = Sync.cfg();
   const serverChanged = !prev || prev.url !== url || prev.key !== key;
-  Sync.setCfg({ url, key, name });
+  Sync.setCfg({ url, key, name, sheetUrl: (ping && ping.sheetUrl) || (prev && prev.sheetUrl) || '' });
   if (serverChanged) queueAllLocal();
+  if (ping && ping.sheetUrl) { $('#s-sheet').href = ping.sheetUrl; $('#s-sheet').classList.remove('hidden'); }
+  $('#s-setup').open = false;
   $('#s-off').classList.remove('hidden');
   $('#s-link').classList.remove('hidden');
   toast('☁️ Sinxron qoşuldu');
@@ -1010,6 +1045,7 @@ function bind() {
   $('#s-copy').addEventListener('click', copySyncLink);
   $('#s-off').addEventListener('click', disableSync);
   $('#s-close').addEventListener('click', () => $('#dlg-sync').close());
+  $('#s-copy-code').addEventListener('click', copyCode);
   Sync.on(renderSyncPill);
   window.addEventListener('online', () => Sync.syncNow().then(rerenderCurrent));
   document.addEventListener('visibilitychange', () => {

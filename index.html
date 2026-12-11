@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icon-192.png">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
   <header class="topbar">
@@ -223,10 +223,30 @@
     </p>
     <div class="sync-status" id="s-status"></div>
 
+    <details class="setup" id="s-setup">
+      <summary>📱 Necə quraşdırmaq? <span class="muted">(bir dəfə, telefondan da olur)</span></summary>
+      <ol class="setup-steps">
+        <li>
+          <b>Kodu kopyalayın:</b>
+          <button class="btn btn-primary btn-sm" id="s-copy-code" type="button">📋 Kodu kopyala</button>
+        </li>
+        <li>
+          <b>Google Apps Script-i açın</b> (Google hesabınızla daxil olun):
+          <a class="btn btn-ghost btn-sm" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">↗ Yeni layihə aç</a>
+          <div class="hint">iPhone-da səhifə düz açılmasa: Safari ünvan sətrində <b>aA</b> → <b>Sayt versiyasını istə (Request Desktop Website)</b>.</div>
+        </li>
+        <li><b>Kodu yapışdırın:</b> redaktordakı mətnə barmağınızı basıb saxlayın → <b>Select All</b> → <b>Paste</b>. Sonra 💾 (Save) basın.</li>
+        <li><b>Deploy → New deployment</b> → ⚙️ yanında <b>Web app</b> seçin → <b>Who has access: Anyone</b> → <b>Deploy</b>.</li>
+        <li><b>Authorize access</b> → hesabınızı seçin → <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. (Bu xəbərdarlıq öz skriptiniz üçün normaldır.)</li>
+        <li><b>Web app URL</b>-ni kopyalayın, aşağıda yapışdırın, <b>yeni parol</b> seçin və <b>Yadda saxla və qoş</b> basın.</li>
+      </ol>
+      <textarea class="field code-fallback hidden" id="s-code-text" readonly rows="4"></textarea>
+    </details>
+
     <label class="opt-label" for="s-url">Google Apps Script URL</label>
     <input class="field" id="s-url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
-    <label class="opt-label" for="s-key">Parol</label>
-    <input class="field" id="s-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code.gs-də yazdığınız parol">
+    <label class="opt-label" for="s-key">Parol <span class="opt-hint">(ilk cihazda yeni parol seçin, digərlərində eynisini yazın)</span></label>
+    <input class="field" id="s-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ən azı 4 simvol">
     <label class="opt-label" for="s-name">Bu cihazın adı <span class="opt-hint">(istəyə görə)</span></label>
     <input class="field" id="s-name" type="text" autocomplete="off" maxlength="30" placeholder="məs. Kassa planşeti">
 
@@ -235,6 +255,7 @@
       <button class="btn btn-ghost" id="s-now">↻ İndi yenilə</button>
     </div>
     <button class="btn btn-ghost btn-block" id="s-link">📲 Başqa cihazı qoşmaq üçün link</button>
+    <a class="btn btn-ghost btn-block hidden" id="s-sheet" target="_blank" rel="noopener">📄 Google cədvəlini aç</a>
     <div class="link-box hidden" id="s-link-box">
       <p class="muted">Bu linki sahibin telefonuna göndərin (məs. WhatsApp ilə) və orada açın — cihaz avtomatik qoşulacaq. Linkdə parol var, başqasına göndərməyin.</p>
       <div class="link-row">
@@ -247,9 +268,9 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/menu.js?v=9"></script>
-  <script src="js/xlsx.js?v=9"></script>
-  <script src="js/sync.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/menu.js?v=10"></script>
+  <script src="js/xlsx.js?v=10"></script>
+  <script src="js/sync.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>

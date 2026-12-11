@@ -1,24 +1,23 @@
 /**
  * Chef Nuran — Kassa sinxronizasiyası (Google Apps Script)
  * ------------------------------------------------------------
- * Bu kod sizin Google Sheets cədvəlinizdə işləyir. Kassa tətbiqi sifarişləri və xərcləri
- * buraya göndərir, sahibin telefonu isə buradan oxuyur.
+ * Kassa tətbiqi sifarişləri və xərcləri buraya göndərir, sahibin telefonu isə buradan oxuyur.
+ * Məlumatlar sizin Google Drive-ınızda "Chef Nuran — Satışlar" cədvəlində saxlanılır
+ * (cədvəl avtomatik yaradılır).
  *
- * Quraşdırma (bir dəfə):
- *   1. Google Sheets-də yeni cədvəl açın (sheets.new).
- *   2. Menyu: Genişləndirmələr (Extensions) → Apps Script.
- *   3. Oradakı kodu silin, bu faylın hamısını yapışdırın.
- *   4. Aşağıda SECRET-i öz parolunuzla dəyişin. Yadda saxlayın (💾).
- *   5. Yerləşdir (Deploy) → Yeni yerləşdirmə (New deployment) → növ: Veb tətbiq (Web app)
- *        - İcra edən (Execute as): Mən (Me)
- *        - Kimin girişi var (Who has access): Hər kəs (Anyone)
- *      → Yerləşdir → icazə verin → "Veb tətbiq URL"-ni kopyalayın.
- *   6. Kassa tətbiqində ⚙️ (sinxron) düyməsinə basın, URL-i və parolu yazın.
+ * Quraşdırma (telefondan da olur — addımlar tətbiqdə: ● düyməsi → "Necə quraşdırmaq?"):
+ *   1. script.google.com/home/projects/create açın (yeni boş layihə).
+ *   2. Oradakı kodu silin, bu faylın hamısını yapışdırın, 💾 yadda saxlayın.
+ *   3. Deploy → New deployment → ⚙️ Web app → Execute as: Me, Who has access: Anyone → Deploy
+ *      → icazə verin → Web app URL-ni kopyalayın.
+ *   4. Kassa tətbiqində URL-i yapışdırın və YENİ parol seçin. İlk qoşulan cihazın parolu
+ *      bu layihənin parolu olur; sonra bütün cihazlar eyni parolu yazmalıdır.
  *
- * Kodu sonradan dəyişsəniz: Yerləşdir → Yerləşdirmələri idarə et → ✏️ → Versiya: Yeni versiya.
+ * Kodu dəyişməyə ehtiyac yoxdur. (İstəsəniz, parolu aşağıda SECRET-ə yazıb sabitləyə bilərsiniz.)
+ * Kodu sonradan dəyişsəniz: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.
  */
 
-const SECRET = 'BURAYA-OZ-PAROLUNUZU-YAZIN'; // ← öz parolunuzu yazın (tətbiqdə də eynisini yazacaqsınız)
+const SECRET = 'BURAYA-OZ-PAROLUNUZU-YAZIN'; // dəyişməsəniz, parolu ilk qoşulan cihaz təyin edir
 
 const SHEETS = {
   order: {
@@ -35,13 +34,14 @@ const TAIL = ['_synced', '_json'];
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  const bad = checkKey(p.key);
-  if (bad) return out(bad);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    // Parolu yalnız "ping" (tətbiqdə "Yadda saxla və qoş") ilk dəfə təyin edə bilər
+    const bad = checkKey(p.key, p.action === 'ping');
+    if (bad) return out(bad);
     const now = Date.now();
-    if (p.action === 'ping') return out({ ok: true, now: now });
+    if (p.action === 'ping') return out({ ok: true, now: now, sheetUrl: spreadsheet().getUrl() });
     const since = Number(p.since) || 0;
     return out({ ok: true, now: now, orders: readSince('order', since), expenses: readSince('expense', since) });
   } finally {
@@ -56,11 +56,11 @@ function doPost(e) {
   } catch (err) {
     return out({ ok: false, error: 'Sorğu oxunmadı' });
   }
-  const bad = checkKey(req.key);
-  if (bad) return out(bad);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    const bad = checkKey(req.key, false);
+    if (bad) return out(bad);
     const records = req.records || [];
     records.forEach(function (r) { upsert(r.kind, r); });
     return out({ ok: true, saved: records.length });
@@ -71,16 +71,37 @@ function doPost(e) {
   }
 }
 
-function checkKey(key) {
-  if (SECRET === 'BURAYA-OZ-PAROLUNUZU-YAZIN') return { ok: false, error: 'Code.gs faylında SECRET parolunu dəyişin və yenidən yerləşdirin' };
-  if (key !== SECRET) return { ok: false, error: 'Parol səhvdir' };
+function checkKey(key, allowClaim) {
+  const props = PropertiesService.getScriptProperties();
+  let pw = SECRET !== 'BURAYA-OZ-PAROLUNUZU-YAZIN' ? SECRET : props.getProperty('PASSWORD');
+  if (!pw) {
+    if (!allowClaim) return { ok: false, error: 'Parol hələ təyin edilməyib — tətbiqdə "Yadda saxla və qoş" basın' };
+    if (!key || String(key).length < 4) return { ok: false, error: 'Parol ən azı 4 simvol olmalıdır' };
+    props.setProperty('PASSWORD', String(key)); // ilk qoşulan cihazın parolu
+    pw = String(key);
+  }
+  if (key !== pw) return { ok: false, error: 'Parol səhvdir' };
   return null;
+}
+
+// Cədvəl: kod cədvəlin içindədirsə — o cədvəl; ayrıca layihədirsə — avtomatik yaradılır
+function spreadsheet() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('SHEET_ID');
+  if (id) {
+    try { return SpreadsheetApp.openById(id); } catch (err) { /* silinibsə — yenisini yarat */ }
+  }
+  const ss = SpreadsheetApp.create('Chef Nuran — Satışlar');
+  props.setProperty('SHEET_ID', ss.getId());
+  return ss;
 }
 
 function sheetFor(kind) {
   const def = SHEETS[kind];
   if (!def) throw new Error('Naməlum növ: ' + kind);
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = spreadsheet();
   let sh = ss.getSheetByName(def.name);
   if (!sh) {
     sh = ss.insertSheet(def.name);

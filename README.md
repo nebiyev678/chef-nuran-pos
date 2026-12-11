@@ -48,21 +48,21 @@ Sinxron qoşulmayıbsa, sifarişlər **yalnız həmin cihazın brauzerində** sa
 Sahibin öz telefonunda da sifarişləri görmək üçün hamısı sizin **Google Sheets** cədvəlinizə göndərilir.
 İnternet kəsilsə, kassa işləməyə davam edir — qeydlər sonra avtomatik göndərilir.
 
-**Bir dəfəlik quraşdırma (≈5 dəqiqə, kompüterdən rahatdır):**
+**Bir dəfəlik quraşdırma (≈5 dəqiqə, telefondan da olur, kompüter lazım deyil):**
+Addımlar tətbiqin içindədir: yuxarıda **● Lokal** düyməsi → **📱 Necə quraşdırmaq?**
 
-1. [sheets.new](https://sheets.new) açın — yeni boş cədvəl yaranır. Adını qoyun, məs. *Chef Nuran — Satışlar*.
-2. Menyu: **Genişləndirmələr (Extensions) → Apps Script**.
-3. Oradakı kodu silin və [`google-apps-script/Code.gs`](google-apps-script/Code.gs) faylının hamısını yapışdırın.
-4. Kodda `SECRET = 'BURAYA-OZ-PAROLUNUZU-YAZIN'` sətrində öz parolunuzu yazın (məs. `nuran-2026-gizli`). 💾 Yadda saxlayın.
-5. **Yerləşdir (Deploy) → Yeni yerləşdirmə (New deployment)** → ⚙️ növ: **Veb tətbiq (Web app)**
-   - İcra edən (Execute as): **Mən (Me)**
-   - Kimin girişi var (Who has access): **Hər kəs (Anyone)**
-   → **Yerləşdir** → Google icazə istəyəcək: hesabınızı seçin → *Advanced / Qabaqcıl* → *Go to … (unsafe)* → **Allow**.
-6. **Veb tətbiq URL**-ni kopyalayın (`https://script.google.com/macros/s/…/exec`).
-7. **Kassa planşetində** tətbiqi açın → yuxarıda **● Lokal** düyməsi → URL-i və parolu yazın,
-   cihazın adını yazın (məs. *Kassa*) → **Yadda saxla və qoş**. Bu cihazdakı köhnə sifarişlər də göndərilir.
-8. Orada **📲 Başqa cihazı qoşmaq üçün link** → linki **öz telefonunuza** göndərin (WhatsApp) → telefonda açın.
-   Telefon avtomatik qoşulur. **Hesabat** bölməsində bütün cihazların sifarişləri görünür.
+1. **📋 Kodu kopyala** düyməsinə basın.
+2. **↗ Yeni layihə aç** — [script.google.com/home/projects/create](https://script.google.com/home/projects/create)
+   açılır (Google hesabınızla daxil olun). iPhone-da səhifə düz açılmasa: Safari-də **aA → Request Desktop Website**.
+3. Redaktordakı mətni basıb saxlayın → **Select All** → **Paste**. 💾 **Save**.
+4. **Deploy → New deployment** → ⚙️ **Web app** → **Who has access: Anyone** → **Deploy**.
+5. **Authorize access** → hesabınızı seçin → **Advanced** → **Go to … (unsafe)** → **Allow**
+   (öz skriptiniz üçün bu xəbərdarlıq normaldır).
+6. **Web app URL**-ni kopyalayın, tətbiqdə yapışdırın, **yeni parol** seçin (ən azı 4 simvol),
+   cihazın adını yazın (məs. *Kassa*) → **Yadda saxla və qoş**.
+   İlk qoşulan cihazın parolu layihənin parolu olur. Cədvəl (**Chef Nuran — Satışlar**) Google Drive-ınızda
+   avtomatik yaranır; tətbiqdə **📄 Google cədvəlini aç** düyməsi ilə açılır.
+7. **📲 Başqa cihazı qoşmaq üçün link** → linki digər cihaza göndərin (WhatsApp) → orada açın — avtomatik qoşulur.
 
 Yuxarıdakı nöqtə: 🟢 **Sinxron** — hər şey göndərilib · 🟡 **N gözləyir** — göndərilir / internet gözlənilir ·
 🔴 **Xəta** — düyməyə basıb səbəbinə baxın.
@@ -86,8 +86,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Köhnə sifarişlər öz
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v9` → `chefnuran-v10`)
-- `index.html` → bütün `?v=9` → `?v=10`
+- `sw.js` → `VERSION` (məs. `chefnuran-v10` → `chefnuran-v11`)
+- `index.html` → bütün `?v=10` → `?v=11`
 
 ## Necə açmaq olar
 
