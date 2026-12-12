@@ -15,6 +15,9 @@
  *
  * Kodu dəyişməyə ehtiyac yoxdur. (İstəsəniz, parolu aşağıda SECRET-ə yazıb sabitləyə bilərsiniz.)
  * Kodu sonradan dəyişsəniz: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.
+ * (Belə yeniləyəndə URL dəyişmir — tətbiqdə heç nə dəyişməyə ehtiyac yoxdur.)
+ *
+ * Versiya 2: "Anbar" vərəqi (qalıq sayı və gələn mal) əlavə olundu.
  */
 
 const SECRET = 'BURAYA-OZ-PAROLUNUZU-YAZIN'; // dəyişməsəniz, parolu ilk qoşulan cihaz təyin edir
@@ -27,6 +30,10 @@ const SHEETS = {
   expense: {
     name: 'Xərclər',
     head: ['id', 'Tarix', 'Saat', 'Nə alınıb', 'Miqdar', 'Vahid', 'Məbləğ (AZN)', 'Status', 'Cihaz'],
+  },
+  stock: {
+    name: 'Anbar',
+    head: ['id', 'Tarix', 'Saat', 'Məhsul', 'Əməliyyat', 'Say', 'Status', 'Cihaz'],
   },
 };
 // Gizli texniki sütunlar: serverə düşmə vaxtı və tam qeyd (JSON)
@@ -41,9 +48,12 @@ function doGet(e) {
     const bad = checkKey(p.key, p.action === 'ping');
     if (bad) return out(bad);
     const now = Date.now();
-    if (p.action === 'ping') return out({ ok: true, now: now, sheetUrl: spreadsheet().getUrl() });
+    if (p.action === 'ping') return out({ ok: true, now: now, version: 2, sheetUrl: spreadsheet().getUrl() });
     const since = Number(p.since) || 0;
-    return out({ ok: true, now: now, orders: readSince('order', since), expenses: readSince('expense', since) });
+    return out({
+      ok: true, now: now, version: 2,
+      orders: readSince('order', since), expenses: readSince('expense', since), stock: readSince('stock', since),
+    });
   } finally {
     lock.releaseLock();
   }

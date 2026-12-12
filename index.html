@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icon-192.png">
-  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
   <header class="topbar">
@@ -20,9 +20,10 @@
       </div>
     </div>
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-view="order" role="tab">🧾 Sifariş</button>
-      <button class="tab" data-view="report" role="tab">📊 Hesabat</button>
-      <button class="tab" data-view="expense" role="tab">💸 Xərclər</button>
+      <button class="tab active" data-view="order" role="tab"><span class="tab-ic">🧾</span><span class="tab-tx">Sifariş</span></button>
+      <button class="tab" data-view="report" role="tab"><span class="tab-ic">📊</span><span class="tab-tx">Hesabat</span></button>
+      <button class="tab" data-view="expense" role="tab"><span class="tab-ic">💸</span><span class="tab-tx">Xərclər</span></button>
+      <button class="tab" data-view="stock" role="tab"><span class="tab-ic">📦</span><span class="tab-tx">Anbar</span></button>
     </nav>
     <button class="sync-pill sync-off" id="sync-pill" aria-label="Sinxronizasiya">
       <span class="sync-dot"></span><span id="sync-pill-text">Lokal</span>
@@ -167,6 +168,34 @@
     </div>
   </main>
 
+  <!-- ================= ANBAR (qalıq) ================= -->
+  <main id="view-stock" class="view hidden">
+    <div class="stk-layout">
+      <section class="panel stk-panel">
+        <div class="stk-head">
+          <div>
+            <h3>📦 Anbar — qalıq</h3>
+            <p class="muted stk-sub">Hər satış qalığı avtomatik azaldır (dönər çörəkdə → −1 çörək, Cola → −1 Cola).</p>
+          </div>
+          <div class="stk-modes" id="stk-modes">
+            <button class="chip active" data-smode="count">📝 Qalığı say</button>
+            <button class="chip" data-smode="add">📥 Mal gəldi</button>
+          </div>
+        </div>
+        <div class="stk-alert" id="stk-alert"></div>
+        <p class="stk-hint" id="stk-hint"></p>
+        <div class="stk-list" id="stock-list"></div>
+        <div class="stk-save-bar">
+          <button class="btn btn-primary btn-block" id="stk-save" disabled>Yadda saxla</button>
+        </div>
+      </section>
+      <section class="panel stk-hist-panel">
+        <h3>Son yazılanlar</h3>
+        <div id="stk-history" class="exp-list"></div>
+      </section>
+    </div>
+  </main>
+
   <!-- ================= TƏSDİQ / ÖDƏNİŞ ================= -->
   <dialog id="dlg" class="dlg">
     <!-- Addım 1: Təsdiq -->
@@ -282,9 +311,9 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/menu.js?v=14"></script>
-  <script src="js/xlsx.js?v=14"></script>
-  <script src="js/sync.js?v=14"></script>
-  <script src="js/app.js?v=14"></script>
+  <script src="js/menu.js?v=15"></script>
+  <script src="js/xlsx.js?v=15"></script>
+  <script src="js/sync.js?v=15"></script>
+  <script src="js/app.js?v=15"></script>
 </body>
 </html>

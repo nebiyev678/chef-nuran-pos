@@ -663,6 +663,25 @@ async function exportExcelSynced() {
   exportExcel();
 }
 
+// Excel: anbarın indiki vəziyyəti + hesabat dövründə işlənən say
+function stockRows(periodOrders) {
+  const st = computeStock();
+  const used = {};
+  for (const o of periodOrders) for (const it of o.items) {
+    for (const [id, n] of Object.entries(itemUses(it))) used[id] = (used[id] || 0) + n;
+  }
+  const H = (v) => ({ v, s: 'header' });
+  return [
+    [H('Məhsul'), H('Son say'), H('Sayılıb'), H('Sonra gəldi'), H('Sonra satıldı'), H('Qalıq indi'), H('Hesabat dövründə satıldı')],
+    ...STOCK.map((x0) => {
+      const x = st[x0.id];
+      return [x.name, x.count, x.countTs ? `${dateStr(new Date(x.countTs))} ${timeStr(new Date(x.countTs))}` : null,
+        x.since ? x.added : null, x.since ? x.sold : null, x.current === null ? 'sayılmayıb' : { v: x.current, s: 'bold' },
+        used[x.id] || 0];
+    }),
+  ];
+}
+
 function exportExcel() {
   const { from, to } = getRange();
   const all = ordersInRange(from, to, true);
@@ -768,6 +787,7 @@ function exportExcel() {
     { name: 'Sifarişlər', cols: [12, 8, 11, 12, 12, 60, 12, 13, 12, 13], freeze: 1, filter: true, rows: ordersRows },
     { name: 'Satış sətirləri', cols: [12, 8, 11, 12, 12, 26, 13, 7, 14, 30], freeze: 1, filter: true, rows: lineRows },
     { name: 'Xərclər', cols: [12, 8, 26, 10, 8, 20, 14], freeze: 1, filter: true, rows: expRows },
+    { name: 'Anbar', cols: [18, 13, 18, 11, 13, 11, 18], freeze: 1, rows: stockRows(ok) },
   ]);
 
   const fname = `Chef-Nuran-hesabat_${from}${from === to ? '' : '_' + to}.xlsx`;
@@ -884,9 +904,202 @@ function deleteExpense(id) {
 }
 
 /* ============================================================
+ * ANBAR — qalıq. Hər satılan sifariş qalığı avtomatik azaldır.
+ * Qalıq = son sayılan + sonra gələn − sonra satılan (ləğv edilən sifariş geri qayıdır).
+ * Qalıq çatmasa da sifariş bloklanmır, xəta verilmir.
+ * ============================================================ */
+const STOCK_KEY = 'chefnuran.stock.v1';
+const STOCK = window.STOCK_ITEMS.map((x) => {
+  const m = MENU_BY_ID[x.id] || {};
+  return { id: x.id, name: x.name || shortDrink(x.id), icon: x.icon || m.icon || '📦', low: x.low ?? 5 };
+});
+const STOCK_BY_ID = Object.fromEntries(STOCK.map((x) => [x.id, x]));
+const stockUi = { mode: 'count', draft: {}, dirty: false };
+
+function loadStock() {
+  try {
+    const v = JSON.parse(localStorage.getItem(STOCK_KEY));
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function saveStock(list) {
+  localStorage.setItem(STOCK_KEY, JSON.stringify(list));
+}
+
+// Bir sifariş sətri anbardan nə qədər işlədir: { stockId: say }
+function itemUses(it) {
+  const u = {};
+  const add = (id, n) => { if (STOCK_BY_ID[id] && n) u[id] = (u[id] || 0) + n; };
+  const m = MENU_BY_ID[it.id];
+  add(it.id, it.qty); // içkinin özü (məs. Ayran)
+  if (m && m.uses) for (const [id, n] of Object.entries(m.uses)) add(id, n * it.qty);
+  for (const d of it.drinks || []) add(d.id, d.qty * it.qty); // kombodakı seçilmiş içki
+  return u;
+}
+
+function computeStock() {
+  const st = {};
+  for (const x of STOCK) st[x.id] = { ...x, count: null, countTs: null, since: null, added: 0, sold: 0, soldToday: 0, current: null };
+  const moves = loadStock().filter((mv) => !mv.deleted && st[mv.item]).sort((a, b) => a.ts.localeCompare(b.ts));
+  for (const mv of moves) {
+    const x = st[mv.item];
+    if (mv.type === 'count') { x.count = mv.qty; x.countTs = mv.ts; x.since = mv.ts; x.added = 0; }
+    else { if (!x.since) x.since = mv.ts; x.added += mv.qty; }
+  }
+  const today = dayKey();
+  for (const o of loadOrders()) {
+    if (o.status === 'cancelled') continue;
+    for (const it of o.items) {
+      for (const [id, n] of Object.entries(itemUses(it))) {
+        const x = st[id];
+        if (o.day === today) x.soldToday += n;
+        if (x.since && o.ts > x.since) x.sold += n;
+      }
+    }
+  }
+  for (const x of Object.values(st)) if (x.since) x.current = (x.count || 0) + x.added - x.sold;
+  return st;
+}
+
+const whenStr = (ts) => {
+  const d = new Date(ts);
+  return (dayKey(d) === dayKey() ? 'bu gün ' : dateStr(d).slice(0, 5) + ' ') + timeStr(d);
+};
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
+function renderStock(force) {
+  const listEl = $('#stock-list');
+  const a = document.activeElement;
+  // Ofisiant yazarkən siyahını yeniləmə (yazdığı itməsin); çıxanda yenilənəcək
+  if (!force && a && a.classList.contains('stk-input') && listEl.contains(a)) { stockUi.dirty = true; return; }
+  stockUi.dirty = false;
+  const st = computeStock();
+  const isCount = stockUi.mode === 'count';
+  $$('#stk-modes [data-smode]').forEach((b) => b.classList.toggle('active', b.dataset.smode === stockUi.mode));
+  $('#stk-hint').textContent = isCount
+    ? 'Rəfdə indi neçə ədəd var — sayıb yazın. Boş qoyulanlar dəyişmir.'
+    : 'Neçə ədəd gəldi — yazın, qalığın üstünə gəlir. Xarab olanı mənfi yazın (məs. -2).';
+  const out = [], low = [];
+  listEl.innerHTML = STOCK.map((x0) => {
+    const x = st[x0.id];
+    let cls = 'stk-unknown', meta;
+    if (x.current !== null) {
+      cls = x.current <= 0 ? 'stk-out' : x.current <= x.low ? 'stk-low' : 'stk-ok';
+      if (x.current <= 0) out.push(x.name); else if (x.current <= x.low) low.push(x.name);
+      const parts = [];
+      if (x.countTs) parts.push(`sayıldı ${whenStr(x.countTs)}: ${x.count}`);
+      if (x.added) parts.push(`gəldi ${signed(x.added)}`);
+      parts.push(`satıldı ${x.sold ? `−${x.sold}` : 0}`);
+      meta = parts.join(' · ');
+    } else {
+      meta = `Sayılmayıb · bu gün satıldı ${x.soldToday}`;
+    }
+    const draft = stockUi.draft[x.id] ?? '';
+    return `
+      <div class="stk-row ${cls}">
+        <span class="stk-ic">${x.icon}</span>
+        <div class="stk-info">
+          <div class="stk-name">${esc(x.name)}</div>
+          <div class="stk-meta">${esc(meta)}</div>
+        </div>
+        <div class="stk-now"><strong>${x.current === null ? '—' : x.current}</strong><small>qalıq</small></div>
+        <input class="field stk-input" data-sid="${x.id}" type="text" inputmode="${isCount ? 'numeric' : 'text'}" autocomplete="off"
+               placeholder="${isCount ? 'say' : '+ gəldi'}" value="${esc(String(draft))}" aria-label="${esc(x.name)}">
+      </div>`;
+  }).join('');
+  $('#stk-alert').innerHTML =
+    (out.length ? `<span class="stk-badge stk-badge-out">Bitib: ${esc(out.join(', '))}</span>` : '') +
+    (low.length ? `<span class="stk-badge stk-badge-low">Az qalıb: ${esc(low.join(', '))}</span>` : '');
+  updateStockSave();
+  renderStockHistory();
+}
+
+function stockDraftEntries() {
+  return Object.entries(stockUi.draft)
+    .map(([id, v]) => [id, Math.round(parseFloat(String(v).replace(',', '.').replace('+', '')))])
+    .filter(([, n]) => isFinite(n) && (stockUi.mode === 'count' ? n >= 0 : n !== 0));
+}
+function updateStockSave() {
+  const n = stockDraftEntries().length;
+  const b = $('#stk-save');
+  b.disabled = !n;
+  b.textContent = n
+    ? `✓ Yadda saxla (${n} məhsul)`
+    : stockUi.mode === 'count' ? 'Sayı yazın, sonra yadda saxlayın' : 'Gələn malı yazın, sonra yadda saxlayın';
+}
+
+function saveStockDraft() {
+  const entries = stockDraftEntries();
+  if (!entries.length) return;
+  const now = new Date();
+  const list = loadStock();
+  const recs = entries.map(([item, qty]) => ({
+    id: `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    ts: now.toISOString(),
+    day: dayKey(now),
+    time: timeStr(now),
+    item,
+    type: stockUi.mode, // 'count' — sayıldı (qalıq), 'add' — gəldi
+    qty,
+    device: Sync.deviceName(),
+    updatedAt: now.toISOString(),
+  }));
+  try {
+    saveStock(list.concat(recs));
+  } catch (e) {
+    alert('Anbarı yadda saxlamaq olmadı! ' + e.message);
+    return;
+  }
+  Sync.queueMany('stock', recs);
+  stockUi.draft = {};
+  if (document.activeElement) document.activeElement.blur();
+  renderStock(true);
+  toast(`📦 ${recs.length} məhsul yadda saxlandı`);
+}
+
+function renderStockHistory() {
+  const moves = loadStock().filter((mv) => !mv.deleted && STOCK_BY_ID[mv.item])
+    .sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 40);
+  $('#stk-history').innerHTML = moves.length
+    ? moves.map((mv) => {
+        const x = STOCK_BY_ID[mv.item];
+        const what = mv.type === 'count' ? `Sayıldı: <b>${mv.qty}</b>` : `Gəldi: <b>${signed(mv.qty)}</b>`;
+        return `
+        <div class="exp-item">
+          <div class="exp-info">
+            <div class="exp-name">${x.icon} ${esc(x.name)} — ${what}</div>
+            <div class="exp-meta muted">${whenStr(mv.ts)}${mv.device ? ` · ${esc(mv.device)}` : ''}</div>
+          </div>
+          <button class="icon-btn icon-btn-sm" data-sdel="${mv.id}" aria-label="Sil">✕</button>
+        </div>`;
+      }).join('')
+    : '<div class="empty muted">Hələ heç nə yazılmayıb.<br>Qalığı sayın və yuxarıda yazın — sonra hər satış avtomatik çıxılacaq.</div>';
+}
+
+function deleteStockMove(id) {
+  const list = loadStock();
+  const mv = list.find((x) => x.id === id);
+  if (!mv) return;
+  const x = STOCK_BY_ID[mv.item] || { name: mv.item };
+  const what = mv.type === 'count' ? `sayıldı: ${mv.qty}` : `gəldi: ${signed(mv.qty)}`;
+  if (!confirm(`"${x.name} — ${what}" qeydini silmək istəyirsiniz?`)) return;
+  mv.deleted = true;
+  mv.updatedAt = new Date().toISOString();
+  saveStock(list);
+  Sync.queue('stock', mv);
+  renderStock(true);
+}
+
+/* ============================================================
  * SİNXRONİZASİYA (bütün cihazlar — Google Sheets)
  * ============================================================ */
-Sync.rowFor = (kind, d) => (kind === 'order'
+const STOCK_OPS = { count: 'Sayıldı (qalıq)', add: 'Gəldi' };
+Sync.rowFor = (kind, d) => (kind === 'stock'
+  ? [d.day, d.time, (STOCK_BY_ID[d.item] || { name: d.item }).name, STOCK_OPS[d.type] || d.type, d.qty,
+     d.deleted ? 'Silinib' : '', d.device || '']
+  : kind === 'order'
   ? [d.day, d.time, d.no, label(ORDER_TYPES, d.type), label(PAY_METHODS, d.pay),
      d.items.map((i) => `${i.name} × ${i.qty}${i.gift ? ' (hədiyyə)' : ''}`).join(', '),
      d.total / 100, d.status === 'cancelled' ? 'Ləğv edilib' : 'Ödənilib', d.device || '']
@@ -907,7 +1120,9 @@ function mergeById(local, remote) {
   return changed ? [...byId.values()] : null;
 }
 
-Sync.onPull = (orders, expenses) => {
+Sync.onPull = (orders, expenses, stock = []) => {
+  const s = mergeById(loadStock(), stock);
+  if (s) saveStock(s);
   const o = mergeById(loadOrders(), orders);
   if (o) saveOrders(o);
   const e = mergeById(loadExpenses(), expenses);
@@ -931,6 +1146,7 @@ function queueAllLocal() {
   });
   Sync.queueMany('order', loadOrders().map(stamp));
   Sync.queueMany('expense', loadExpenses().map(stamp));
+  Sync.queueMany('stock', loadStock().map(stamp));
 }
 
 function renderSyncPill(st) {
@@ -965,6 +1181,9 @@ function renderSyncStatus(st = Sync.status()) {
   } else {
     el.className = 'sync-status sync-status-ok';
     el.textContent = `✔ Sinxrondur · son yenilənmə ${last}`;
+  }
+  if (st.held) {
+    el.textContent += ` · 📦 ${st.held} anbar qeydi yalnız bu cihazdadır — digər cihazlarda görünməsi üçün Google skriptini yeniləyin (aşağıdakı "Necə quraşdırmaq?" → kodu kopyalayın → Deploy → Manage deployments → ✏️ → New version).`;
   }
 }
 
@@ -1115,6 +1334,7 @@ function rerenderCurrent() {
   renderCart();
   if (currentView === 'report') renderReport();
   if (currentView === 'expense') renderExpenses();
+  if (currentView === 'stock') renderStock();
 }
 
 function showView(v) {
@@ -1123,6 +1343,8 @@ function showView(v) {
   $('#view-order').classList.toggle('hidden', v !== 'order');
   $('#view-report').classList.toggle('hidden', v !== 'report');
   $('#view-expense').classList.toggle('hidden', v !== 'expense');
+  $('#view-stock').classList.toggle('hidden', v !== 'stock');
+  if (v === 'stock') renderStock(true);
   if (v === 'report') renderReport();
   if (v === 'expense') { $('#e-date').value = dayKey(); renderExpenses(); }
   if (v !== 'order' && Sync.enabled()) Sync.syncNow().then(rerenderCurrent);
@@ -1246,6 +1468,34 @@ function bind() {
   $('#exp-list').addEventListener('click', (e) => {
     const b = e.target.closest('[data-edel]');
     if (b) deleteExpense(b.dataset.edel);
+  });
+  $('#stk-modes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-smode]');
+    if (!b || b.dataset.smode === stockUi.mode) return;
+    if (stockDraftEntries().length && !confirm('Yazılan rəqəmlər yadda saxlanmayıb. Silinsin?')) return;
+    stockUi.mode = b.dataset.smode;
+    stockUi.draft = {};
+    renderStock(true);
+  });
+  $('#stock-list').addEventListener('input', (e) => {
+    const i = e.target.closest('[data-sid]');
+    if (!i) return;
+    stockUi.draft[i.dataset.sid] = i.value;
+    updateStockSave();
+  });
+  $('#stock-list').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const inputs = $$('.stk-input', $('#stock-list'));
+    const next = inputs[inputs.indexOf(e.target) + 1];
+    if (next) next.focus(); else e.target.blur();
+  });
+  $('#stock-list').addEventListener('focusout', () => setTimeout(() => {
+    if (stockUi.dirty && !$('#stock-list').contains(document.activeElement)) renderStock();
+  }, 0));
+  $('#stk-save').addEventListener('click', saveStockDraft);
+  $('#stk-history').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sdel]');
+    if (b) deleteStockMove(b.dataset.sdel);
   });
   $('#orders-list').addEventListener('click', (e) => {
     const c = e.target.closest('[data-cancel]');

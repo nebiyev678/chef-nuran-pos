@@ -7,7 +7,9 @@
  *   siyahısına düşür və internet olanda serverə göndərilir. İnternet yoxdursa, sonra göndərilir.
  * - Serverdən yalnız son yoxlamadan bəri dəyişənlər yüklənir ("since").
  * - Tətbiq iki funksiyanı verir: Sync.rowFor(kind, data) — cədvəldə görünən sütunlar,
- *   Sync.onPull(orders, expenses) — serverdən gələnləri yerli yaddaşa birləşdirmək.
+ *   Sync.onPull(orders, expenses, stock) — serverdən gələnləri yerli yaddaşa birləşdirmək.
+ * - Anbar qeydləri ("stock") yalnız server onları tanıyırsa göndərilir (yeni Code.gs).
+ *   Köhnə skriptdə onlar bu cihazda gözləyir və sifarişlərin göndərilməsinə mane olmur.
  * ============================================================ */
 window.Sync = (() => {
   // Standart server: linki açan hər cihaz avtomatik bu Google cədvəlinə qoşulur.
@@ -23,6 +25,7 @@ window.Sync = (() => {
     last: 'chefnuran.sync.last',
     dev: 'chefnuran.device',
     off: 'chefnuran.sync.off',
+    caps: 'chefnuran.sync.caps',
   };
   const listeners = [];
   let busy = null;
@@ -66,11 +69,15 @@ window.Sync = (() => {
       localStorage.setItem(K.off, '1'); // standart server da işləməsin
     }
     localStorage.removeItem(K.since); // yeni server → hamısını yenidən yüklə
+    localStorage.removeItem(K.caps);
     lastError = '';
     emit();
   }
 
   const outbox = () => read(K.out, []);
+  // Server bu növü tanıyırmı? (sifariş və xərc — həmişə; anbar — yalnız yeni skriptdə)
+  const serverHas = (kind) => kind === 'order' || kind === 'expense' || !!read(K.caps, {})[kind];
+  const sendable = () => outbox().filter((r) => serverHas(r.kind));
   const recKey = (r) => `${r.kind}:${r.id}:${r.data.updatedAt || ''}`;
 
   function queue(kind, data) {
@@ -122,7 +129,7 @@ window.Sync = (() => {
 
   async function flush() {
     if (!enabled()) return;
-    let list = outbox();
+    let list = sendable();
     while (list.length) {
       const c = cfg();
       const batch = list.slice(0, 40);
@@ -136,8 +143,8 @@ window.Sync = (() => {
       });
       await getJson(res);
       const sent = new Set(batch.map(recKey));
-      list = outbox().filter((r) => !sent.has(recKey(r)));
-      write(K.out, list);
+      write(K.out, outbox().filter((r) => !sent.has(recKey(r))));
+      list = sendable();
       emit();
     }
   }
@@ -146,7 +153,11 @@ window.Sync = (() => {
     const c = cfg();
     const res = await fetch(withKey(c.url, { key: c.key, since: read(K.since, 0) }));
     const j = await getJson(res);
-    if (Sync.onPull) Sync.onPull(j.orders || [], j.expenses || []);
+    const hadStock = serverHas('stock');
+    write(K.caps, { stock: Array.isArray(j.stock) });
+    if (Sync.onPull) Sync.onPull(j.orders || [], j.expenses || [], j.stock || []);
+    // Server anbarı indi tanıdı → gözləyən anbar qeydlərini dərhal göndər
+    if (!hadStock && serverHas('stock') && outbox().length) await flush();
     write(K.since, j.now);
   }
 
@@ -197,7 +208,9 @@ window.Sync = (() => {
   }
 
   function status() {
-    return { enabled: enabled(), pending: outbox().length, busy: !!busy, error: lastError, last: read(K.last, 0) };
+    const all = outbox();
+    const pending = all.filter((r) => serverHas(r.kind)).length;
+    return { enabled: enabled(), pending, held: all.length - pending, busy: !!busy, error: lastError, last: read(K.last, 0) };
   }
   function on(fn) { listeners.push(fn); }
   function emit() {
@@ -206,7 +219,7 @@ window.Sync = (() => {
   }
 
   return {
-    deviceId, deviceName, cfg, setCfg, enabled, isDefault, defaults: () => ({ ...DEFAULT }), queue, queueMany, syncNow, test, status, on,
+    deviceId, deviceName, cfg, setCfg, enabled, isDefault, defaults: () => ({ ...DEFAULT }), serverHas, queue, queueMany, syncNow, test, status, on,
     linkFor, parseLink, rowFor: null, onPull: null,
   };
 })();

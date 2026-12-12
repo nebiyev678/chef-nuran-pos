@@ -40,6 +40,7 @@ Ofisiant menyudan yeməkləri seçir → **Təsdiqlə** → **Ödəniş** → si
 | **Sifarişlər** | Hər sifariş bir sətir: tarix, saat, №, növ, ödəniş, məhsullar, cəm, alınan, qalıq, status |
 | **Satış sətirləri** | Hər satılan məhsul bir sətir — Excel-də filtr və Pivot Table üçün |
 | **Xərclər** | Hər alış bir sətir: tarix, nə alınıb, miqdar, vahidin qiyməti, məbləğ |
+| **Anbar** | Hər məhsulun indiki qalığı və hesabat dövründə neçə ədəd satıldığı |
 
 ## Xərclər
 
@@ -47,6 +48,36 @@ Ofisiant menyudan yeməkləri seçir → **Təsdiqlə** → **Ödəniş** → si
 miqdar (istəyə görə, məs. 5 kq), ödənilən məbləğ və tarix. Miqdar yazılsa, vahidin qiyməti
 (məs. 1 kq = 12.00 AZN) avtomatik hesablanır. Səhv yazılanı ✕ ilə silmək olar.
 **Hesabat** bölməsi seçilmiş dövr üçün **Xərclər** və **Qalan = Dövriyyə − Xərclər** göstərir.
+
+## Anbar (qalıq)
+
+**📦 Anbar** bölməsi çörək, lavaş və içkilərin qalığını göstərir. Hər satış qalığı avtomatik azaldır:
+
+- Dönər / şaurma **çörəkdə** və basdırma → −1 **Çörək**; **lavaşda** → −1 **Lavaş**
+- Kombolar: Dönər + Mərci → 1 çörək, Məktəbli → 2 çörək, 3 Basdırma → 3 çörək, 3 Lavaş → 3 lavaş,
+  üstəgəl seçilmiş içkilər (məs. 2 × Cola 0.3 L)
+- Hər satılan içki (Ayran, Cola, Fanta, Su, Çöplü şirə) → −1; hədiyyə verilənlər də çıxılır
+- Ləğv edilən sifariş qalığa geri qayıdır
+
+Necə istifadə etməli:
+
+1. **📝 Qalığı say** — rəfdə neçə ədəd var, sayıb yazın, **Yadda saxla**. Boş qoyulanlar dəyişmir.
+2. **📥 Mal gəldi** — gələn malın sayını yazın, qalığın üstünə gəlir (xarab olanı mənfi: `-2`).
+3. Qalıq = son sayılan + sonra gələn − sonra satılan. Heç sayılmayan məhsulda "—" və bu gün neçə
+   satıldığı göstərilir. Az qalanlar sarı, bitənlər qırmızı görünür.
+
+Qalıq çatmasa da sifariş **bloklanmır və xəta vermir** (qalıq mənfiyə düşə bilər). Səhv yazılanı
+"Son yazılanlar" siyahısında ✕ ilə silmək olar. Hansı məhsulun izləndiyini və yeməklərin nə
+işlətdiyini `js/menu.js`-də dəyişmək olar (`STOCK_ITEMS` və məhsulların `uses` sahəsi).
+
+**Anbarı bütün cihazlarda görmək üçün Google skriptini bir dəfə yeniləyin** (köhnə skriptdə anbar
+qeydləri yalnız yazıldığı cihazda qalır; sifarişlər və xərclər isə əvvəlki kimi sinxron olur):
+
+1. Tətbiqdə ● düyməsi → **Necə quraşdırmaq?** → **Kodu kopyala**.
+2. script.google.com-da layihənizi açın (telefonda "Masaüstü saytı" rejimində), köhnə kodu silib
+   yenisini yapışdırın, 💾 yadda saxlayın.
+3. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL dəyişmir.
+   Gözləyən anbar qeydləri növbəti sinxronda özü göndəriləcək, cədvəldə **Anbar** vərəqi yaranacaq.
 
 ## Bütün cihazlarda görmək (Google Sheets sinxronu)
 
@@ -92,8 +123,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Kombolardakı içki seç
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v14` → `chefnuran-v15`)
-- `index.html` → bütün `?v=14` → `?v=15`
+- `sw.js` → `VERSION` (məs. `chefnuran-v15` → `chefnuran-v16`)
+- `index.html` → bütün `?v=15` → `?v=16`
 
 ## Necə açmaq olar
 
@@ -114,3 +145,6 @@ Waiters tap dishes → confirm → checkout (cash with change calculation, card,
 Orders are stored in the browser's `localStorage` and, optionally, synced across devices through a Google Sheet (Apps Script web app in `google-apps-script/Code.gs`, client in `js/sync.js`: offline outbox + incremental pull). The report tab shows turnover by date range and exports a
 3-sheet `.xlsx` file (summary, orders, line items) with a built-in, dependency-free XLSX writer (`js/xlsx.js`).
 Works offline as an installable PWA when served over HTTPS. Menu and prices live in `js/menu.js`.
+Stock tab (📦 Anbar): stock = last count + deliveries since − units sold since (computed from orders;
+recipes via `uses` / `STOCK_ITEMS` in `js/menu.js`); never blocks an order. Stock records sync only once the
+deployed Apps Script supports the `stock` kind (v2), so an old script never blocks order sync.

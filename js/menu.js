@@ -20,26 +20,26 @@ window.MENU = [
   // (count = neçə içki, options = içkilər bölməsindəki id-lər; siyahını buradan dəyişin).
   // extra = həmin içki seçiləndə HƏR içki üçün əlavə qiymət (qəpiklə), məs. 'cola-03': 50 → +0.50 AZN.
   { id: 'kombo-doner-merci', cat: 'combo', name: 'Kombo: Dönər + Mərci + İçki', price: 550,  img: 'img/kombo-doner-merci.jpg',
-    contents: ['Toyuq dönər çörəkdə', 'Mərci şorbası'],
+    contents: ['Toyuq dönər çörəkdə', 'Mərci şorbası'], uses: { corek: 1 },
     // Ayran ilə 5.50, Cola / Fanta ilə 6.00
     drinks: { count: 1, options: ['cola-03', 'fanta-03', 'ayran'], extra: { 'cola-03': 50, 'fanta-03': 50 } } },
   { id: 'kombo-mektebli',    cat: 'combo', name: 'Məktəbli kombosu',            price: 790,  img: 'img/kombo-mektebli.jpg',
-    contents: ['2 × Toyuq dönər çörəkdə', '1 × Kartof fri'],
+    contents: ['2 × Toyuq dönər çörəkdə', '1 × Kartof fri'], uses: { corek: 2 },
     // Ayran ilə 7.90, Cola / Fanta ilə 8.50 (hər Cola/Fanta +0.30; 1 Cola + 1 Ayran = 8.20)
     drinks: { count: 2, options: ['cola-03', 'fanta-03', 'ayran'], extra: { 'cola-03': 30, 'fanta-03': 30 } } },
   { id: 'kombo-basdirma-3',  cat: 'combo', name: 'Kombo: 3 Basdırma + 1 L içki', price: 990,  img: 'img/kombo-basdirma-3.jpg',
-    contents: ['3 × Basdırma toyuq dönər'],
+    contents: ['3 × Basdırma toyuq dönər'], uses: { corek: 3 },
     drinks: { count: 1, options: ['cola-1', 'fanta-1'] } },
   { id: 'kombo-lavas-3',     cat: 'combo', name: 'Kombo: 3 Lavaş + 3 İçki + Fri', price: 1090, img: 'img/kombo-lavas-3.jpg',
-    contents: ['3 × Toyuq dönər lavaşda', '1 × Kartof fri'],
+    contents: ['3 × Toyuq dönər lavaşda', '1 × Kartof fri'], uses: { lavas: 3 },
     drinks: { count: 3, options: ['cola-03', 'fanta-03', 'ayran'] } },
 
   // Dönər & Şaurma
-  { id: 'basdirma-toyuq',    cat: 'doner', name: 'Basdırma toyuq',        price: 300, img: 'img/basdirma-toyuq.jpg', badge: 'Ən çox sifariş edilən' },
-  { id: 'toyuq-doner-corek', cat: 'doner', name: 'Toyuq dönər çörəkdə',   price: 250, img: 'img/toyuq-doner-corek.jpg' },
-  { id: 'toyuq-doner-lavas', cat: 'doner', name: 'Toyuq dönər lavaş',     price: 250, img: 'img/toyuq-doner-lavas.jpg' },
-  { id: 'saurma-lavas',      cat: 'doner', name: 'Şaurma lavaş',          price: 350, img: 'img/saurma-lavas.jpg', note: 'kartof fri ilə' },
-  { id: 'saurma-corek',      cat: 'doner', name: 'Şaurma çörəkdə',        price: 350, img: 'img/saurma-corek.jpg', note: 'kartof fri ilə' },
+  { id: 'basdirma-toyuq',    cat: 'doner', name: 'Basdırma toyuq',        price: 300, img: 'img/basdirma-toyuq.jpg', badge: 'Ən çox sifariş edilən', uses: { corek: 1 } },
+  { id: 'toyuq-doner-corek', cat: 'doner', name: 'Toyuq dönər çörəkdə',   price: 250, img: 'img/toyuq-doner-corek.jpg', uses: { corek: 1 } },
+  { id: 'toyuq-doner-lavas', cat: 'doner', name: 'Toyuq dönər lavaş',     price: 250, img: 'img/toyuq-doner-lavas.jpg', uses: { lavas: 1 } },
+  { id: 'saurma-lavas',      cat: 'doner', name: 'Şaurma lavaş',          price: 350, img: 'img/saurma-lavas.jpg', note: 'kartof fri ilə', uses: { lavas: 1 } },
+  { id: 'saurma-corek',      cat: 'doner', name: 'Şaurma çörəkdə',        price: 350, img: 'img/saurma-corek.jpg', note: 'kartof fri ilə', uses: { corek: 1 } },
   { id: 'porsiya-doner',     cat: 'doner', name: 'Porsiya dönər',         price: 600, img: 'img/porsiya-doner.jpg' },
   { id: 'plovustu-doner',    cat: 'doner', name: 'Plovüstü dönər',        price: 650, img: 'img/plovustu-doner.jpg' },
 
@@ -63,4 +63,27 @@ window.MENU = [
   { id: 'fanta-05',          cat: 'drink', name: 'Fanta 0.5 L',           price: 150, icon: '🥤' },
   { id: 'cola-1',            cat: 'drink', name: 'Coca-Cola 1 L',         price: 200, icon: '🍾' },
   { id: 'fanta-1',           cat: 'drink', name: 'Fanta 1 L',             price: 200, icon: '🍾' },
+];
+
+/* ============================================================
+ * ANBAR — sayı izlənən məhsullar (📦 Anbar bölməsi)
+ * ------------------------------------------------------------
+ * Hər satılan sifariş qalığı avtomatik azaldır:
+ *  - içkilər: id menyudakı içki ilə eynidirsə, satılan hər içki −1 (kombodakı seçilmiş içkilər də);
+ *  - çörək / lavaş: menyu məhsulunun "uses" sahəsinə görə, məs. uses: { corek: 1 }.
+ * Yeni məhsul izləmək üçün bura sətir əlavə edin (id, ad, ikon; low = "az qalıb" həddi).
+ * İçkilər üçün ad və ikon menyudan götürülür.
+ * ============================================================ */
+window.STOCK_ITEMS = [
+  { id: 'corek',      name: 'Çörək', icon: '🍞', low: 10 },
+  { id: 'lavas',      name: 'Lavaş', icon: '🌯', low: 10 },
+  { id: 'ayran' },
+  { id: 'cola-03' },
+  { id: 'fanta-03' },
+  { id: 'cola-05' },
+  { id: 'fanta-05' },
+  { id: 'cola-1' },
+  { id: 'fanta-1' },
+  { id: 'su' },
+  { id: 'coplu-sire' },
 ];
