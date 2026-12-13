@@ -1096,7 +1096,12 @@ function deleteStockMove(id) {
  * SİNXRONİZASİYA (bütün cihazlar — Google Sheets)
  * ============================================================ */
 const STOCK_OPS = { count: 'Sayıldı (qalıq)', add: 'Gəldi' };
-Sync.rowFor = (kind, d) => (kind === 'stock'
+const stockName = (id) => (STOCK_BY_ID[id] || { name: id }).name;
+Sync.rowFor = (kind, d) => (kind === 'stock-in-expense'
+  // Köhnə skript: anbar qeydi "Xərclər" vərəqində — məbləğ boş, xərc cəminə düşmür
+  ? [d.day, d.time, `📦 Anbar: ${stockName(d.item)} — ${STOCK_OPS[d.type] || d.type}`, d.qty, 'ədəd', '',
+     d.deleted ? 'Anbar qeydi (silinib)' : 'Anbar qeydi (xərc deyil)', d.device || '']
+  : kind === 'stock'
   ? [d.day, d.time, (STOCK_BY_ID[d.item] || { name: d.item }).name, STOCK_OPS[d.type] || d.type, d.qty,
      d.deleted ? 'Silinib' : '', d.device || '']
   : kind === 'order'
@@ -1121,13 +1126,25 @@ function mergeById(local, remote) {
 }
 
 Sync.onPull = (orders, expenses, stock = []) => {
-  const s = mergeById(loadStock(), stock);
+  // Köhnə skript: anbar qeydləri "Xərclər" ilə gəlir — ayır
+  const wrapped = expenses.filter((e) => e && e._kind === 'stock' && e.stock);
+  const s = mergeById(loadStock(), stock.concat(wrapped.map((e) => e.stock)));
   if (s) saveStock(s);
   const o = mergeById(loadOrders(), orders);
   if (o) saveOrders(o);
-  const e = mergeById(loadExpenses(), expenses);
+  const e = mergeById(loadExpenses(), expenses.filter((x) => !(x && x._kind === 'stock')));
   if (e) saveExpenses(e);
 };
+
+// Köhnə tətbiq versiyası anbar qeydlərini xərclərin içinə yazmış ola bilər — anbara köçür
+function moveStockOutOfExpenses() {
+  const all = loadExpenses();
+  const wrapped = all.filter((e) => e && e._kind === 'stock');
+  if (!wrapped.length) return;
+  const s = mergeById(loadStock(), wrapped.filter((e) => e.stock).map((e) => e.stock));
+  if (s) saveStock(s);
+  saveExpenses(all.filter((e) => !(e && e._kind === 'stock')));
+}
 
 // Sinxronu ilk dəfə qoşanda bu cihazdakı köhnə qeydlər də göndərilsin
 const SEED_KEY = 'chefnuran.sync.seeded';
@@ -1181,9 +1198,6 @@ function renderSyncStatus(st = Sync.status()) {
   } else {
     el.className = 'sync-status sync-status-ok';
     el.textContent = `✔ Sinxrondur · son yenilənmə ${last}`;
-  }
-  if (st.held) {
-    el.textContent += ` · 📦 ${st.held} anbar qeydi yalnız bu cihazdadır — digər cihazlarda görünməsi üçün Google skriptini yeniləyin (aşağıdakı "Necə quraşdırmaq?" → kodu kopyalayın → Deploy → Manage deployments → ✏️ → New version).`;
   }
 }
 
@@ -1515,6 +1529,7 @@ function init() {
   tickClock();
   setInterval(tickClock, 15000);
 
+  moveStockOutOfExpenses();
   importSyncLink();
   seedOnce(); // standart serverə ilk dəfə qoşulanda bu cihazdakı köhnə qeydlər də göndərilsin
   renderSyncPill(Sync.status());

@@ -70,14 +70,14 @@ Qalıq çatmasa da sifariş **bloklanmır və xəta vermir** (qalıq mənfiyə d
 "Son yazılanlar" siyahısında ✕ ilə silmək olar. Hansı məhsulun izləndiyini və yeməklərin nə
 işlətdiyini `js/menu.js`-də dəyişmək olar (`STOCK_ITEMS` və məhsulların `uses` sahəsi).
 
-**Anbarı bütün cihazlarda görmək üçün Google skriptini bir dəfə yeniləyin** (köhnə skriptdə anbar
-qeydləri yalnız yazıldığı cihazda qalır; sifarişlər və xərclər isə əvvəlki kimi sinxron olur):
+**Anbar da Google Sheets ilə sinxron olur** — bütün cihazlar eyni qalığı görür, heç nə quraşdırmağa
+ehtiyac yoxdur. Köhnə Google skriptində anbar qeydləri **Xərclər** vərəqinə yazılır: adı
+"📦 Anbar: …", məbləği boş, statusu "Anbar qeydi (xərc deyil)" — xərc cəminə düşmür.
 
-1. Tətbiqdə ● düyməsi → **Necə quraşdırmaq?** → **Kodu kopyala**.
-2. script.google.com-da layihənizi açın (telefonda "Masaüstü saytı" rejimində), köhnə kodu silib
-   yenisini yapışdırın, 💾 yadda saxlayın.
-3. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL dəyişmir.
-   Gözləyən anbar qeydləri növbəti sinxronda özü göndəriləcək, cədvəldə **Anbar** vərəqi yaranacaq.
+İstəsəniz, anbar üçün ayrıca **Anbar** vərəqi olsun deyə skripti yeniləyin (məcburi deyil):
+● → **Necə quraşdırmaq?** → **Kodu kopyala** → script.google.com-da layihədə köhnə kodu əvəz edin →
+💾 → **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (URL dəyişmir).
+Bundan sonrakı anbar qeydləri **Anbar** vərəqinə düşəcək.
 
 ## Bütün cihazlarda görmək (Google Sheets sinxronu)
 
@@ -123,8 +123,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Kombolardakı içki seç
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v15` → `chefnuran-v16`)
-- `index.html` → bütün `?v=15` → `?v=16`
+- `sw.js` → `VERSION` (məs. `chefnuran-v16` → `chefnuran-v17`)
+- `index.html` → bütün `?v=16` → `?v=17`
 
 ## Necə açmaq olar
 
@@ -146,5 +146,7 @@ Orders are stored in the browser's `localStorage` and, optionally, synced across
 3-sheet `.xlsx` file (summary, orders, line items) with a built-in, dependency-free XLSX writer (`js/xlsx.js`).
 Works offline as an installable PWA when served over HTTPS. Menu and prices live in `js/menu.js`.
 Stock tab (📦 Anbar): stock = last count + deliveries since − units sold since (computed from orders;
-recipes via `uses` / `STOCK_ITEMS` in `js/menu.js`); never blocks an order. Stock records sync only once the
-deployed Apps Script supports the `stock` kind (v2), so an old script never blocks order sync.
+recipes via `uses` / `STOCK_ITEMS` in `js/menu.js`); never blocks an order. Stock records go to their own sheet when the
+deployed Apps Script supports the `stock` kind (v2); with an older script they travel through the expense
+sheet wrapped as deleted, amount-less rows (`_kind: 'stock'`), so stock syncs without redeploying and old
+clients ignore them.
