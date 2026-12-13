@@ -8,10 +8,9 @@
  * - Serverdən yalnız son yoxlamadan bəri dəyişənlər yüklənir ("since").
  * - Tətbiq iki funksiyanı verir: Sync.rowFor(kind, data) — cədvəldə görünən sütunlar,
  *   Sync.onPull(orders, expenses, stock) — serverdən gələnləri yerli yaddaşa birləşdirmək.
- * - Anbar qeydləri ("stock"): yeni Code.gs-də öz "Anbar" vərəqinə yazılır. Köhnə skriptdə isə
- *   "Xərclər" vərəqi ilə göndərilir (məbləğsiz, "Anbar qeydi" kimi işarələnmiş), yəni skripti
- *   yeniləmədən də bütün cihazlarda sinxron olur. Server hələ yoxlanmayıbsa (ilk yükləmədən əvvəl)
- *   anbar qeydi bir dəfəlik gözləyir.
+ * - Anbar qeydləri ("stock") yalnız Google cədvəlin ayrıca "Anbar" vərəqinə yazılır (Code.gs v2+).
+ *   Skript köhnədirsə, onlar bu cihazda gözləyir (sifarişlərə mane olmur) və skript yenilənən kimi
+ *   avtomatik göndərilir.
  * ============================================================ */
 window.Sync = (() => {
   // Standart server: linki açan hər cihaz avtomatik bu Google cədvəlinə qoşulur.
@@ -80,24 +79,9 @@ window.Sync = (() => {
   // Server bu növü tanıyırmı? (sifariş və xərc — həmişə; anbar — yalnız yeni skriptdə)
   const caps = () => read(K.caps, null);
   const serverHas = (kind) => kind === 'order' || kind === 'expense' || !!(caps() || {})[kind];
-  // Anbar: server yoxlanandan sonra göndərilir (yeni skriptdə öz vərəqinə, köhnədə "Xərclər" ilə)
-  const canSend = (r) => r.kind !== 'stock' || !!caps();
-  const sendable = () => outbox().filter(canSend);
-  // Köhnə skript üçün: anbar qeydini xərc kimi bükmək. deleted:true — köhnə tətbiq versiyaları
-  // onu xərc kimi göstərməsin; əsl qeyd "stock" sahəsindədir.
-  function wire(r) {
-    if (r.kind !== 'stock' || serverHas('stock')) {
-      return { kind: r.kind, id: r.id, row: Sync.rowFor(r.kind, r.data), data: r.data };
-    }
-    const d = r.data;
-    return {
-      kind: 'expense',
-      id: r.id,
-      row: Sync.rowFor('stock-in-expense', d),
-      data: { id: d.id, ts: d.ts, day: d.day, time: d.time, updatedAt: d.updatedAt, name: 'Anbar qeydi', amount: 0,
-        deleted: true, _kind: 'stock', stock: d },
-    };
-  }
+  const serverKnown = () => !!caps();
+  const sendable = () => outbox().filter((r) => serverHas(r.kind));
+  const wire = (r) => ({ kind: r.kind, id: r.id, row: Sync.rowFor(r.kind, r.data), data: r.data });
   const recKey = (r) => `${r.kind}:${r.id}:${r.data.updatedAt || ''}`;
 
   function queue(kind, data) {
@@ -173,11 +157,10 @@ window.Sync = (() => {
     const c = cfg();
     const res = await fetch(withKey(c.url, { key: c.key, since: read(K.since, 0) }));
     const j = await getJson(res);
-    const known = !!caps();
     write(K.caps, { stock: Array.isArray(j.stock) });
     if (Sync.onPull) Sync.onPull(j.orders || [], j.expenses || [], j.stock || []);
-    // Server ilk dəfə yoxlandı → gözləyən anbar qeydlərini dərhal göndər
-    if (!known && outbox().length) await flush();
+    // Skript indicə yenilənibsə, gözləyən anbar qeydləri dərhal göndərilsin
+    if (sendable().length) await flush();
     write(K.since, j.now);
   }
 
@@ -228,7 +211,9 @@ window.Sync = (() => {
   }
 
   function status() {
-    return { enabled: enabled(), pending: outbox().length, busy: !!busy, error: lastError, last: read(K.last, 0) };
+    const all = outbox();
+    const pending = all.filter((r) => serverHas(r.kind)).length;
+    return { enabled: enabled(), pending, held: all.length - pending, busy: !!busy, error: lastError, last: read(K.last, 0) };
   }
   function on(fn) { listeners.push(fn); }
   function emit() {
@@ -237,7 +222,7 @@ window.Sync = (() => {
   }
 
   return {
-    deviceId, deviceName, cfg, setCfg, enabled, isDefault, defaults: () => ({ ...DEFAULT }), serverHas, queue, queueMany, syncNow, test, status, on,
+    deviceId, deviceName, cfg, setCfg, enabled, isDefault, defaults: () => ({ ...DEFAULT }), serverHas, serverKnown, queue, queueMany, syncNow, test, status, on,
     linkFor, parseLink, rowFor: null, onPull: null,
   };
 })();

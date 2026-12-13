@@ -1014,6 +1014,19 @@ function renderStock(force) {
     (low.length ? `<span class="stk-badge stk-badge-low">Az qalıb: ${esc(low.join(', '))}</span>` : '');
   updateStockSave();
   renderStockHistory();
+  renderStockGasNotice();
+}
+
+// Google skripti köhnədirsə: Anbar vərəqi üçün yeniləmə xatırlatması
+function renderStockGasNotice() {
+  const show = Sync.enabled() && Sync.serverKnown() && !Sync.serverHas('stock');
+  $('#stk-gas').classList.toggle('hidden', !show);
+  if (!show) return;
+  const held = Sync.status().held;
+  $('#stk-gas-held').textContent = held
+    ? `${held} anbar qeydi bu cihazda gözləyir — skript yenilənən kimi özü göndəriləcək.`
+    : 'Qeydlər bu cihazda saxlanılır — skript yenilənən kimi özü göndəriləcək.';
+  prefetchCode();
 }
 
 function stockDraftEntries() {
@@ -1097,12 +1110,8 @@ function deleteStockMove(id) {
  * ============================================================ */
 const STOCK_OPS = { count: 'Sayıldı (qalıq)', add: 'Gəldi' };
 const stockName = (id) => (STOCK_BY_ID[id] || { name: id }).name;
-Sync.rowFor = (kind, d) => (kind === 'stock-in-expense'
-  // Köhnə skript: anbar qeydi "Xərclər" vərəqində — məbləğ boş, xərc cəminə düşmür
-  ? [d.day, d.time, `📦 Anbar: ${stockName(d.item)} — ${STOCK_OPS[d.type] || d.type}`, d.qty, 'ədəd', '',
-     d.deleted ? 'Anbar qeydi (silinib)' : 'Anbar qeydi (xərc deyil)', d.device || '']
-  : kind === 'stock'
-  ? [d.day, d.time, (STOCK_BY_ID[d.item] || { name: d.item }).name, STOCK_OPS[d.type] || d.type, d.qty,
+Sync.rowFor = (kind, d) => (kind === 'stock'
+  ? [d.day, d.time, stockName(d.item), STOCK_OPS[d.type] || d.type, d.qty,
      d.deleted ? 'Silinib' : '', d.device || '']
   : kind === 'order'
   ? [d.day, d.time, d.no, label(ORDER_TYPES, d.type), label(PAY_METHODS, d.pay),
@@ -1125,8 +1134,18 @@ function mergeById(local, remote) {
   return changed ? [...byId.values()] : null;
 }
 
+// Skript yeniləndikdən sonra bu cihazdakı bütün anbar qeydləri bir dəfə "Anbar" vərəqinə göndərilir
+// (əvvəllər "Xərclər" vərəqinə düşmüş anbar sətirlərini yeni skript oradan silir).
+const STOCK_SENT_KEY = 'chefnuran.stock.sheet';
+function sendStockToSheetOnce() {
+  const c = Sync.cfg();
+  if (!c || !Sync.serverHas('stock') || localStorage.getItem(STOCK_SENT_KEY) === c.url) return;
+  localStorage.setItem(STOCK_SENT_KEY, c.url);
+  Sync.queueMany('stock', loadStock());
+}
+
 Sync.onPull = (orders, expenses, stock = []) => {
-  // Köhnə skript: anbar qeydləri "Xərclər" ilə gəlir — ayır
+  // Bir müddət anbar qeydləri "Xərclər" vərəqi ilə göndərilirdi — gələrsə, anbara ayır
   const wrapped = expenses.filter((e) => e && e._kind === 'stock' && e.stock);
   const s = mergeById(loadStock(), stock.concat(wrapped.map((e) => e.stock)));
   if (s) saveStock(s);
@@ -1134,6 +1153,7 @@ Sync.onPull = (orders, expenses, stock = []) => {
   if (o) saveOrders(o);
   const e = mergeById(loadExpenses(), expenses.filter((x) => !(x && x._kind === 'stock')));
   if (e) saveExpenses(e);
+  sendStockToSheetOnce();
 };
 
 // Köhnə tətbiq versiyası anbar qeydlərini xərclərin içinə yazmış ola bilər — anbara köçür
@@ -1199,6 +1219,7 @@ function renderSyncStatus(st = Sync.status()) {
     el.className = 'sync-status sync-status-ok';
     el.textContent = `✔ Sinxrondur · son yenilənmə ${last}`;
   }
+  if (st.held) el.textContent += ` · 📦 ${st.held} anbar qeydi Google skripti yenilənəndə göndəriləcək`;
 }
 
 const appBase = () => location.href.split('#')[0];
@@ -1212,7 +1233,8 @@ function prefetchCode() {
     .catch(() => {});
 }
 
-async function copyCode() {
+async function copyCode(e) {
+  const fromStock = !!(e && e.target && e.target.closest && e.target.closest('#stk-gas'));
   if (!gasCode) {
     try { gasCode = await (await fetch('google-apps-script/Code.gs')).text(); } catch { /* aşağıda */ }
   }
@@ -1222,6 +1244,7 @@ async function copyCode() {
     toast('📋 Kod kopyalandı — indi Apps Script-i açın');
   } catch {
     // Kopyalama icazəsi yoxdursa: mətni göstər, əl ilə kopyalansın
+    if (fromStock) { openSyncDialog(); $('#s-setup').open = true; }
     const ta = $('#s-code-text');
     ta.value = gasCode;
     ta.classList.remove('hidden');
@@ -1507,6 +1530,8 @@ function bind() {
     if (stockUi.dirty && !$('#stock-list').contains(document.activeElement)) renderStock();
   }, 0));
   $('#stk-save').addEventListener('click', saveStockDraft);
+  $('#stk-copy-code').addEventListener('click', copyCode);
+  Sync.on(() => { if (currentView === 'stock') renderStockGasNotice(); });
   $('#stk-history').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sdel]');
     if (b) deleteStockMove(b.dataset.sdel);

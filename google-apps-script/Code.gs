@@ -17,7 +17,8 @@
  * Kodu sonradan dəyişsəniz: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.
  * (Belə yeniləyəndə URL dəyişmir — tətbiqdə heç nə dəyişməyə ehtiyac yoxdur.)
  *
- * Versiya 2: "Anbar" vərəqi (qalıq sayı və gələn mal) əlavə olundu.
+ * Versiya 2: "Anbar" vərəqi (qalıq sayı və gələn mal) əlavə olundu. Əvvəllər "Xərclər" vərəqinə
+ *   düşmüş anbar sətirləri tətbiq onları yenidən göndərəndə oradan silinib "Anbar"a keçir.
  */
 
 const SECRET = 'BURAYA-OZ-PAROLUNUZU-YAZIN'; // dəyişməsəniz, parolu ilk qoşulan cihaz təyin edir
@@ -72,7 +73,10 @@ function doPost(e) {
     const bad = checkKey(req.key, false);
     if (bad) return out(bad);
     const records = req.records || [];
-    records.forEach(function (r) { upsert(r.kind, r); });
+    records.forEach(function (r) {
+      upsert(r.kind, r);
+      if (r.kind === 'stock') removeStockFromExpenses(r.id);
+    });
     return out({ ok: true, saved: records.length });
   } catch (err) {
     return out({ ok: false, error: String(err && err.message || err) });
@@ -146,6 +150,19 @@ function upsert(kind, rec) {
   }
   if (found) sh.getRange(found.getRow(), 1, 1, width).setValues([row]);
   else sh.appendRow(row);
+}
+
+// Bir müddət anbar qeydləri "Xərclər" vərəqinə yazılırdı — onları oradan sil (artıq "Anbar"dadır)
+function removeStockFromExpenses(id) {
+  const def = SHEETS.expense;
+  const sh = spreadsheet().getSheetByName(def.name);
+  if (!sh || !id) return;
+  const last = sh.getLastRow();
+  if (last < 2) return;
+  const found = sh.getRange(2, 1, last - 1, 1).createTextFinder(String(id)).matchEntireCell(true).findNext();
+  if (!found) return;
+  const json = String(sh.getRange(found.getRow(), def.head.length + 2, 1, 1).getValues()[0][0]);
+  if (json.indexOf('"_kind":"stock"') >= 0) sh.deleteRow(found.getRow());
 }
 
 function readSince(kind, since) {
