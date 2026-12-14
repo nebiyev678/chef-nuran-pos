@@ -193,6 +193,19 @@ function renderCats() {
     .join('');
 }
 
+// Kartda qısa: "Cola 0.3 / 0.5 L · Fanta 0.3 / 0.5 L · Ayran"
+function drinkChoicesText(options) {
+  const groups = [];
+  for (const id of options) {
+    const m = /^(.*?) ([\d.]+) L$/.exec(shortDrink(id));
+    const brand = m ? m[1] : shortDrink(id);
+    let g = groups.find((x) => x.brand === brand);
+    if (!g) groups.push((g = { brand, sizes: [] }));
+    if (m) g.sizes.push(m[2]);
+  }
+  return groups.map((g) => (g.sizes.length ? `${g.brand} ${g.sizes.join(' / ')} L` : g.brand)).join(' · ');
+}
+
 function renderMenu() {
   const items = window.MENU.filter((m) => state.cat === 'all' || m.cat === state.cat);
   $('#menu-grid').innerHTML = items
@@ -209,7 +222,7 @@ function renderMenu() {
           <span class="dish-name">${esc(m.name)}</span>
           ${m.note ? `<span class="dish-note">${esc(m.note)}</span>` : ''}
           ${m.contents ? `<span class="dish-contents">${m.contents.map((c) => `<span>${esc(c)}</span>`).join('')}</span>` : ''}
-          ${m.drinks ? `<span class="dish-drinks">🥤 ${m.drinks.count > 1 ? `${m.drinks.count} × ` : ''}içki seçimi: ${m.drinks.options.map((d) => esc(shortDrink(d))).join(' / ')}</span>` : ''}
+          ${m.drinks ? `<span class="dish-drinks">🥤 ${m.drinks.count > 1 ? `${m.drinks.count} × ` : ''}içki: ${esc(drinkChoicesText(m.drinks.options))}</span>` : ''}
           <span class="dish-price">${priceRange(m) ? priceRange(m).map(fmt).join('–') : fmt(m.price)} <small>AZN</small></span>
           ${giftQty ? `<span class="dish-gift">🎁 ${giftQty} hədiyyə</span>` : ''}
         </button>

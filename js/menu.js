@@ -19,20 +19,25 @@ window.MENU = [
   // "drinks": içki seçimi — kombo əlavə ediləndə ofisiant hansı içkini verdiyini seçir
   // (count = neçə içki, options = içkilər bölməsindəki id-lər; siyahını buradan dəyişin).
   // extra = həmin içki seçiləndə HƏR içki üçün əlavə qiymət (qəpiklə), məs. 'cola-03': 50 → +0.50 AZN.
+  // 0.5 L Cola / Fanta: 0.3 L-dən hər içki üçün +0.50 AZN baha.
   { id: 'kombo-doner-merci', cat: 'combo', name: 'Kombo: Dönər + Mərci + İçki', price: 550,  img: 'img/kombo-doner-merci.jpg',
     contents: ['Toyuq dönər çörəkdə', 'Mərci şorbası'], uses: { corek: 1 },
-    // Ayran ilə 5.50, Cola / Fanta ilə 6.00
-    drinks: { count: 1, options: ['cola-03', 'fanta-03', 'ayran'], extra: { 'cola-03': 50, 'fanta-03': 50 } } },
+    // Ayran ilə 5.50, Cola / Fanta 0.3 L ilə 6.00, 0.5 L ilə 6.50
+    drinks: { count: 1, options: ['cola-03', 'fanta-03', 'cola-05', 'fanta-05', 'ayran'],
+      extra: { 'cola-03': 50, 'fanta-03': 50, 'cola-05': 100, 'fanta-05': 100 } } },
   { id: 'kombo-mektebli',    cat: 'combo', name: 'Məktəbli kombosu',            price: 790,  img: 'img/kombo-mektebli.jpg',
     contents: ['2 × Toyuq dönər çörəkdə', '1 × Kartof fri'], uses: { corek: 2 },
-    // Ayran ilə 7.90, Cola / Fanta ilə 8.50 (hər Cola/Fanta +0.30; 1 Cola + 1 Ayran = 8.20)
-    drinks: { count: 2, options: ['cola-03', 'fanta-03', 'ayran'], extra: { 'cola-03': 30, 'fanta-03': 30 } } },
+    // 2 Ayran ilə 7.90; hər Cola/Fanta 0.3 L +0.30 (2 ədəd → 8.50); hər 0.5 L +0.80 (2 ədəd → 9.50)
+    drinks: { count: 2, options: ['cola-03', 'fanta-03', 'cola-05', 'fanta-05', 'ayran'],
+      extra: { 'cola-03': 30, 'fanta-03': 30, 'cola-05': 80, 'fanta-05': 80 } } },
   { id: 'kombo-basdirma-3',  cat: 'combo', name: 'Kombo: 3 Basdırma + 1 L içki', price: 990,  img: 'img/kombo-basdirma-3.jpg',
     contents: ['3 × Basdırma toyuq dönər'], uses: { corek: 3 },
     drinks: { count: 1, options: ['cola-1', 'fanta-1'] } },
   { id: 'kombo-lavas-3',     cat: 'combo', name: 'Kombo: 3 Lavaş + 3 İçki + Fri', price: 1090, img: 'img/kombo-lavas-3.jpg',
     contents: ['3 × Toyuq dönər lavaşda', '1 × Kartof fri'], uses: { lavas: 3 },
-    drinks: { count: 3, options: ['cola-03', 'fanta-03', 'ayran'] } },
+    // 3 × Cola/Fanta 0.3 L və ya Ayran — 10.90; hər 0.5 L +0.50 (3 ədəd → 12.40)
+    drinks: { count: 3, options: ['cola-03', 'fanta-03', 'cola-05', 'fanta-05', 'ayran'],
+      extra: { 'cola-05': 50, 'fanta-05': 50 } } },
 
   // Dönər & Şaurma
   { id: 'basdirma-toyuq',    cat: 'doner', name: 'Basdırma toyuq',        price: 300, img: 'img/basdirma-toyuq.jpg', badge: 'Ən çox sifariş edilən', uses: { corek: 1 } },

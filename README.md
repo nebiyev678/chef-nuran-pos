@@ -14,8 +14,10 @@ Ofisiant menyudan yeməkləri seçir → **Təsdiqlə** → **Ödəniş** → si
    - **Kombo içkisi:** komboya toxunanda içki seçimi açılır (Cola / Fanta / Ayran və s.).
      Bir içkili kombo seçimə toxunan kimi səbətə düşür; 2–3 içkili kombolarda hər içkini seçib
      **Səbətə əlavə et** basın. Hesabatda kombolarda verilən içkilər ayrıca sayılır.
-     Qiymət içkidən asılıdır: **Dönər + Mərci** Ayran ilə 5.50, Cola/Fanta ilə 6.00;
-     **Məktəbli** 2 Ayran ilə 7.90, 2 Cola/Fanta ilə 8.50 (1 Cola + 1 Ayran = 8.20).
+     Qiymət içkidən asılıdır: **Dönər + Mərci** Ayran ilə 5.50, Cola/Fanta 0.3 L ilə 6.00, 0.5 L ilə 6.50;
+     **Məktəbli** 2 Ayran ilə 7.90, 2 Cola/Fanta 0.3 L ilə 8.50, 2 × 0.5 L ilə 9.50 (qarışıq seçimdə hər içki ayrıca);
+     **3 Lavaş** 0.3 L və ya Ayran ilə 10.90, hər 0.5 L +0.50 (3 × 0.5 L = 12.40).
+     0.5 L Cola / Fanta hər içki üçün 0.3 L-dən 0.50 AZN bahadır.
      İçki siyahısını və əlavə qiymətləri `js/menu.js`-də kombonun `drinks` sahəsindən dəyişmək olar.
 2. **Sifariş növünü** seçin: Zalda · Paket · Wolt · Bolt Food · Personal (işçinin özü üçün aldığı).
 3. **Ödəniş üsulunu** seçin: Nağd · Kart. (Wolt / Bolt Food sifarişlərində avtomatik "Platforma" olur.)
@@ -123,8 +125,8 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Kombolardakı içki seç
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v18` → `chefnuran-v19`)
-- `index.html` → bütün `?v=18` → `?v=19`
+- `sw.js` → `VERSION` (məs. `chefnuran-v19` → `chefnuran-v20`)
+- `index.html` → bütün `?v=19` → `?v=20`
 
 ## Necə açmaq olar
 
