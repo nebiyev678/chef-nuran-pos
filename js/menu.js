@@ -76,7 +76,8 @@ window.MENU = [
  * Hər satılan sifariş qalığı avtomatik azaldır:
  *  - içkilər: id menyudakı içki ilə eynidirsə, satılan hər içki −1 (kombodakı seçilmiş içkilər də);
  *  - çörək / lavaş: menyu məhsulunun "uses" sahəsinə görə, məs. uses: { corek: 1 }.
- * Yeni məhsul izləmək üçün bura sətir əlavə edin (id, ad, ikon; low = "az qalıb" həddi).
+ * Yeni məhsul izləmək üçün bura sətir əlavə edin (id, ad, ikon; low = "az qalıb" həddi; unit = vahid, standart "ədəd").
+ * Heç bir menyu məhsulu işlətmirsə (kartof, mayonez…) — satışla azalmır, yalnız "Gəldi" və "Say" ilə yazılır.
  * İçkilər üçün ad və ikon menyudan götürülür.
  * ============================================================ */
 window.STOCK_ITEMS = [
@@ -91,4 +92,35 @@ window.STOCK_ITEMS = [
   { id: 'fanta-1' },
   { id: 'su' },
   { id: 'coplu-sire' },
+  // Toplu məhsullar — əl ilə sayılır (kq ilə, məs. 2.5)
+  { id: 'kartof-kq',   name: 'Kartof fri (dondurulmuş)', icon: '🍟', unit: 'kq', low: 1 },
+  { id: 'mayonez',     name: 'Mayonez',        icon: '🫙', unit: 'kq', low: 2 },
+  { id: 'tomat-pasta', name: 'Tomat pastası',  icon: '🍅', unit: 'kq', low: 0.5 },
+  { id: 'sumax',       name: 'Sumax',          icon: '🌿', unit: 'kq', low: 0.1 },
+  { id: 'sos-qabi',    name: 'Sos qabı (20 cc)', icon: '🥡', unit: 'ədəd', low: 20 },
+];
+
+/* ============================================================
+ * QƏBZLƏR — bir dəfəlik idxal (hər cihazda eyni id → dublikat olmur)
+ * stock: anbara "Gəldi"; expenses: "Xərclər"-ə. Silinsə, yenidən əlavə olunmur.
+ * ============================================================ */
+window.RECEIPTS = [
+  {
+    id: 'qebz-2026-12-15', day: '2026-12-15', time: '12:00', ts: '2026-12-15T08:00:00.000Z',
+    stock: [
+      { item: 'kartof-kq',  qty: 2.5 },
+      { item: 'sumax',       qty: 0.5 },
+      { item: 'sos-qabi',    qty: 100 },
+      { item: 'tomat-pasta', qty: 2.1 },
+      { item: 'mayonez',     qty: 10 },
+    ],
+    expenses: [
+      { name: 'Kartof fri (dondurulmuş)', qty: 2.5, unit: 'kq',   amount: 850 },
+      { name: 'Sumax',                    qty: 0.5, unit: 'kq',   amount: 400 },
+      { name: 'Sos qabı 20 cc',           qty: 100, unit: 'ədəd', amount: 250 },
+      { name: 'Tomat pastası (Blendo)',   qty: 2.1, unit: 'kq',   amount: 740 },
+      { name: 'Mayonez (Solpro 67%)',     qty: 10,  unit: 'kq',   amount: 3400 },
+      { name: 'Paket (balaca)',           qty: 1,   unit: 'ədəd', amount: 10 },
+    ],
+  },
 ];

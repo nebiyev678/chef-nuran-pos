@@ -61,6 +61,12 @@ miqdar (istəyə görə, məs. 5 kq), ödənilən məbləğ və tarix. Miqdar ya
 - Hər satılan içki (Ayran, Cola, Fanta, Su, Çöplü şirə) → −1; hədiyyə verilənlər də çıxılır
 - Ləğv edilən sifariş qalığa geri qayıdır
 
+**Toplu məhsullar** (Kartof fri, Mayonez, Tomat pastası, Sumax — **kq** ilə; Sos qabı — ədəd) satışla
+azalmır: gələni **📥 Mal gəldi**, qalanı **📝 Qalığı say** ilə əl ilə yazın (məs. `2.5`).
+
+Qəbzdən gələn mal `js/menu.js` → `RECEIPTS`-də bir dəfə yazılır: anbara "Gəldi" və **Xərclər**-ə ayrı-ayrı
+sətirlər (15.12.2026 qəbzi: 56.50 AZN). Hər cihazda eyni id ilə əlavə olunur — dublikat olmur.
+
 Necə istifadə etməli:
 
 1. **📝 Qalığı say** — rəfdə neçə ədəd var, sayıb yazın, **Yadda saxla**. Boş qoyulanlar dəyişmir.
@@ -125,7 +131,7 @@ Yeni məhsul üçün eyni formatda sətir əlavə edin. Kombolardakı içki seç
 Şəkillər `img/` qovluğundadır. Faylları dəyişəndən sonra **iki yerdə** versiyanı artırın
 ki, planşet yeni versiyanı tam yükləsin (köhnə və yeni fayllar qarışmasın):
 
-- `sw.js` → `VERSION` (məs. `chefnuran-v19` → `chefnuran-v20`)
+- `sw.js` → `VERSION` (məs. `chefnuran-v20` → `chefnuran-v21`)
 - `index.html` → bütün `?v=19` → `?v=20`
 
 ## Necə açmaq olar

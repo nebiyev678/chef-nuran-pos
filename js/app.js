@@ -685,11 +685,11 @@ function stockRows(periodOrders) {
   }
   const H = (v) => ({ v, s: 'header' });
   return [
-    [H('Məhsul'), H('Son say'), H('Sayılıb'), H('Sonra gəldi'), H('Sonra satıldı'), H('Qalıq indi'), H('Hesabat dövründə satıldı')],
+    [H('Məhsul'), H('Vahid'), H('Son say'), H('Sayılıb'), H('Sonra gəldi'), H('Sonra satıldı'), H('Qalıq indi'), H('Hesabat dövründə satıldı')],
     ...STOCK.map((x0) => {
       const x = st[x0.id];
-      return [x.name, x.count, x.countTs ? `${dateStr(new Date(x.countTs))} ${timeStr(new Date(x.countTs))}` : null,
-        x.since ? x.added : null, x.since ? x.sold : null, x.current === null ? 'sayılmayıb' : { v: x.current, s: 'bold' },
+      return [x.name, x.unit, x.count, x.countTs ? `${dateStr(new Date(x.countTs))} ${timeStr(new Date(x.countTs))}` : null,
+        x.since ? x.added : null, x.since && STOCK_AUTO.has(x.id) ? x.sold : null, x.current === null ? 'sayılmayıb' : { v: x.current, s: 'bold' },
         used[x.id] || 0];
     }),
   ];
@@ -924,8 +924,12 @@ function deleteExpense(id) {
 const STOCK_KEY = 'chefnuran.stock.v1';
 const STOCK = window.STOCK_ITEMS.map((x) => {
   const m = MENU_BY_ID[x.id] || {};
-  return { id: x.id, name: x.name || shortDrink(x.id), icon: x.icon || m.icon || '📦', low: x.low ?? 5 };
+  return { id: x.id, name: x.name || shortDrink(x.id), icon: x.icon || m.icon || '📦', low: x.low ?? 5, unit: x.unit || 'ədəd' };
 });
+// Satışla avtomatik azalan məhsullar (menyudakı içki və ya "uses"-də olan); qalanları əl ilə sayılır
+const STOCK_AUTO = new Set(STOCK.filter((x) => MENU_BY_ID[x.id] || window.MENU.some((m) => m.uses && m.uses[x.id])).map((x) => x.id));
+const r3 = (n) => Math.round(n * 1000) / 1000;
+const qtyTxt = (n, x) => `${r3(n)}${x && x.unit !== 'ədəd' ? ' ' + x.unit : ''}`;
 const STOCK_BY_ID = Object.fromEntries(STOCK.map((x) => [x.id, x]));
 const stockUi = { mode: 'count', draft: {}, dirty: false };
 
@@ -972,7 +976,10 @@ function computeStock() {
       }
     }
   }
-  for (const x of Object.values(st)) if (x.since) x.current = (x.count || 0) + x.added - x.sold;
+  for (const x of Object.values(st)) {
+    x.added = r3(x.added);
+    if (x.since) x.current = r3((x.count || 0) + x.added - x.sold);
+  }
   return st;
 }
 
@@ -980,7 +987,7 @@ const whenStr = (ts) => {
   const d = new Date(ts);
   return (dayKey(d) === dayKey() ? 'bu gün ' : dateStr(d).slice(0, 5) + ' ') + timeStr(d);
 };
-const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const signed = (n) => (n > 0 ? `+${r3(n)}` : n < 0 ? `−${r3(-n)}` : '0');
 
 function renderStock(force) {
   const listEl = $('#stock-list');
@@ -992,8 +999,8 @@ function renderStock(force) {
   const isCount = stockUi.mode === 'count';
   $$('#stk-modes [data-smode]').forEach((b) => b.classList.toggle('active', b.dataset.smode === stockUi.mode));
   $('#stk-hint').textContent = isCount
-    ? 'Rəfdə indi neçə ədəd var — sayıb yazın. Boş qoyulanlar dəyişmir.'
-    : 'Neçə ədəd gəldi — yazın, qalığın üstünə gəlir. Xarab olanı mənfi yazın (məs. -2).';
+    ? 'Rəfdə indi nə qədər var — sayıb yazın (kq olanları 2.5 kimi). Boş qoyulanlar dəyişmir.'
+    : 'Nə qədər gəldi — yazın, qalığın üstünə gəlir. Xarab olanı mənfi yazın (məs. -2).';
   const out = [], low = [];
   listEl.innerHTML = STOCK.map((x0) => {
     const x = st[x0.id];
@@ -1002,12 +1009,13 @@ function renderStock(force) {
       cls = x.current <= 0 ? 'stk-out' : x.current <= x.low ? 'stk-low' : 'stk-ok';
       if (x.current <= 0) out.push(x.name); else if (x.current <= x.low) low.push(x.name);
       const parts = [];
-      if (x.countTs) parts.push(`sayıldı ${whenStr(x.countTs)}: ${x.count}`);
+      if (x.countTs) parts.push(`sayıldı ${whenStr(x.countTs)}: ${qtyTxt(x.count, x)}`);
       if (x.added) parts.push(`gəldi ${signed(x.added)}`);
-      parts.push(`satıldı ${x.sold ? `−${x.sold}` : 0}`);
+      if (STOCK_AUTO.has(x.id)) parts.push(`satıldı ${x.sold ? `−${x.sold}` : 0}`);
+      else if (!x.countTs) parts.push('əl ilə sayılır');
       meta = parts.join(' · ');
     } else {
-      meta = `Sayılmayıb · bu gün satıldı ${x.soldToday}`;
+      meta = STOCK_AUTO.has(x.id) ? `Sayılmayıb · bu gün satıldı ${x.soldToday}` : 'Sayılmayıb · əl ilə sayılır';
     }
     const draft = stockUi.draft[x.id] ?? '';
     return `
@@ -1017,8 +1025,8 @@ function renderStock(force) {
           <div class="stk-name">${esc(x.name)}</div>
           <div class="stk-meta">${esc(meta)}</div>
         </div>
-        <div class="stk-now"><strong>${x.current === null ? '—' : x.current}</strong><small>qalıq</small></div>
-        <input class="field stk-input" data-sid="${x.id}" type="text" inputmode="${isCount ? 'numeric' : 'text'}" autocomplete="off"
+        <div class="stk-now"><strong>${x.current === null ? '—' : r3(x.current)}</strong><small>${x.unit === 'ədəd' ? 'qalıq' : x.unit}</small></div>
+        <input class="field stk-input" data-sid="${x.id}" type="text" inputmode="${isCount ? (x.unit === 'ədəd' ? 'numeric' : 'decimal') : 'text'}" autocomplete="off"
                placeholder="${isCount ? 'say' : '+ gəldi'}" value="${esc(String(draft))}" aria-label="${esc(x.name)}">
       </div>`;
   }).join('');
@@ -1031,7 +1039,10 @@ function renderStock(force) {
 
 function stockDraftEntries() {
   return Object.entries(stockUi.draft)
-    .map(([id, v]) => [id, Math.round(parseFloat(String(v).replace(',', '.').replace('+', '')))])
+    .map(([id, v]) => {
+      const n = parseFloat(String(v).replace(',', '.').replace('+', ''));
+      return [id, (STOCK_BY_ID[id] || {}).unit === 'ədəd' ? Math.round(n) : r3(n)];
+    })
     .filter(([, n]) => isFinite(n) && (stockUi.mode === 'count' ? n >= 0 : n !== 0));
 }
 function updateStockSave() {
@@ -1078,7 +1089,8 @@ function renderStockHistory() {
   $('#stk-history').innerHTML = moves.length
     ? moves.map((mv) => {
         const x = STOCK_BY_ID[mv.item];
-        const what = mv.type === 'count' ? `Sayıldı: <b>${mv.qty}</b>` : `Gəldi: <b>${signed(mv.qty)}</b>`;
+        const u = x.unit === 'ədəd' ? '' : ' ' + esc(x.unit);
+        const what = mv.type === 'count' ? `Sayıldı: <b>${r3(mv.qty)}${u}</b>` : `Gəldi: <b>${signed(mv.qty)}${u}</b>`;
         return `
         <div class="exp-item">
           <div class="exp-info">
@@ -1096,7 +1108,7 @@ function deleteStockMove(id) {
   const mv = list.find((x) => x.id === id);
   if (!mv) return;
   const x = STOCK_BY_ID[mv.item] || { name: mv.item };
-  const what = mv.type === 'count' ? `sayıldı: ${mv.qty}` : `gəldi: ${signed(mv.qty)}`;
+  const what = mv.type === 'count' ? `sayıldı: ${qtyTxt(mv.qty, x)}` : `gəldi: ${signed(mv.qty)}`;
   if (!confirm(`"${x.name} — ${what}" qeydini silmək istəyirsiniz?`)) return;
   mv.deleted = true;
   mv.updatedAt = new Date().toISOString();
@@ -1112,10 +1124,10 @@ const STOCK_OPS = { count: 'Sayıldı (qalıq)', add: 'Gəldi' };
 const stockName = (id) => (STOCK_BY_ID[id] || { name: id }).name;
 Sync.rowFor = (kind, d) => (kind === 'stock-in-expense'
   // Köhnə skript: anbar qeydi "Xərclər" vərəqində — məbləğ boş, xərc cəminə düşmür
-  ? [d.day, d.time, `📦 Anbar: ${stockName(d.item)} — ${STOCK_OPS[d.type] || d.type}`, d.qty, 'ədəd', '',
+  ? [d.day, d.time, `📦 Anbar: ${stockName(d.item)} — ${STOCK_OPS[d.type] || d.type}`, d.qty, (STOCK_BY_ID[d.item] || {}).unit || 'ədəd', '',
      d.deleted ? 'Anbar qeydi (silinib)' : 'Anbar qeydi (xərc deyil)', d.device || '']
   : kind === 'stock'
-  ? [d.day, d.time, (STOCK_BY_ID[d.item] || { name: d.item }).name, STOCK_OPS[d.type] || d.type, d.qty,
+  ? [d.day, d.time, (STOCK_BY_ID[d.item] || { name: d.item }).name, STOCK_OPS[d.type] || d.type, qtyTxt(d.qty, STOCK_BY_ID[d.item]),
      d.deleted ? 'Silinib' : '', d.device || '']
   : kind === 'order'
   ? [d.day, d.time, d.no, label(ORDER_TYPES, d.type), label(PAY_METHODS, d.pay),
@@ -1147,7 +1159,29 @@ Sync.onPull = (orders, expenses, stock = []) => {
   if (o) saveOrders(o);
   const e = mergeById(loadExpenses(), expenses.filter((x) => !(x && x._kind === 'stock')));
   if (e) saveExpenses(e);
+  applyReceipts();
 };
+
+// Qəbzlər (menu.js → RECEIPTS): hər cihazda bir dəfə, eyni id ilə — dublikat olmur.
+// Serverdən yükləmədən SONRA işləyir ki, başqa cihazda silinmiş qeyd geri qayıtmasın.
+function applyReceipts() {
+  const stock = loadStock(), exps = loadExpenses();
+  const haveS = new Set(stock.map((r) => r.id)), haveE = new Set(exps.map((r) => r.id));
+  const newS = [], newE = [];
+  for (const rc of window.RECEIPTS || []) {
+    const base = { ts: rc.ts, day: rc.day, time: rc.time, device: 'Qəbz', updatedAt: rc.ts };
+    (rc.stock || []).forEach((s, i) => {
+      const id = `${rc.id}-s${i}`;
+      if (!haveS.has(id)) newS.push({ ...base, id, item: s.item, type: 'add', qty: s.qty });
+    });
+    (rc.expenses || []).forEach((e, i) => {
+      const id = `${rc.id}-e${i}`;
+      if (!haveE.has(id)) newE.push({ ...base, id, name: e.name, qty: e.qty, unit: e.unit, amount: e.amount });
+    });
+  }
+  if (newS.length) { saveStock(stock.concat(newS)); Sync.queueMany('stock', newS); }
+  if (newE.length) { saveExpenses(exps.concat(newE)); Sync.queueMany('expense', newE); }
+}
 
 // Köhnə tətbiq versiyası anbar qeydlərini xərclərin içinə yazmış ola bilər — anbara köçür
 function moveStockOutOfExpenses() {
@@ -1547,6 +1581,7 @@ function init() {
   seedOnce(); // standart serverə ilk dəfə qoşulanda bu cihazdakı köhnə qeydlər də göndərilsin
   renderSyncPill(Sync.status());
   if (Sync.enabled()) Sync.syncNow().then(rerenderCurrent);
+  else applyReceipts();
   // Hər 60 saniyədən bir: göndərilməyənləri göndər, başqa cihazların dəyişikliklərini yüklə
   setInterval(() => { if (Sync.enabled()) Sync.syncNow().then(rerenderCurrent); }, 60000);
 
